@@ -292,7 +292,7 @@
     if (!home) return null;
     var card = document.getElementById('nk-oyun-card');
     if (card) return card;
-    var head = home.firstElementChild;
+    var head = home.firstElementChild; if (head && head.id === 'exam-scope') head = head.nextElementSibling;
     if (!head) return null;
     card = document.createElement('div');
     card.id = 'nk-oyun-card';

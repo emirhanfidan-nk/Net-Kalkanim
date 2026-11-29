@@ -873,6 +873,11 @@ if(m.d)b.classList.add('dark-mode');}catch(e){}})();
 
             <div id="home" class="tab-content space-y-6">
                 <!-- Günlük Tekrar başlığı (Arşiv & Kamp ile aynı stil) -->
+                <div id="exam-scope" class="flex gap-1 p-1 rounded-full border border-slate-200 bg-white/70 w-fit" role="group" aria-label="Sınav kapsamı">
+                    <button data-m="all" onclick="setExamScope('all')" class="px-4 py-1.5 rounded-full text-xs font-bold">Tümü</button>
+                    <button data-m="tyt" onclick="setExamScope('tyt')" class="px-4 py-1.5 rounded-full text-xs font-bold">TYT</button>
+                    <button data-m="ayt" onclick="setExamScope('ayt')" class="px-4 py-1.5 rounded-full text-xs font-bold">AYT</button>
+                </div>
                 <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                     <h2 class="text-xl font-semibold text-slate-800 flex items-center gap-2 font-display tracking-tight">
                         <svg class="w-6 h-6 fill-current text-teal-600" viewBox="0 0 24 24">
@@ -4742,38 +4747,64 @@ function getEstimatedTime(count) {
 }
 
 // Güncellenmiş ana ekran istatistikleri
+// TYT / AYT kapsamı (ana sayfa seçici). 'all' | 'tyt' | 'ayt'. Ön eki olmayan dersler her kapsamda görünür.
+try { appState.examScope = localStorage.getItem('nk_scope') || 'all'; } catch (e) { appState.examScope = 'all'; }
+function examOk(course) {
+    const m = appState.examScope || 'all';
+    if (m === 'all') return true;
+    const u = String(course || '').toLocaleUpperCase('tr-TR');
+    if (u.startsWith('TYT')) return m === 'tyt';
+    if (u.startsWith('AYT')) return m === 'ayt';
+    return true;
+}
+function paintExamScope() {
+    const m = appState.examScope || 'all';
+    document.querySelectorAll('#exam-scope button').forEach(b => {
+        const on = b.dataset.m === m;
+        b.style.background = on ? '#0d9488' : 'transparent';
+        b.style.color = on ? '#fff' : '';
+    });
+}
+function setExamScope(m) {
+    appState.examScope = m;
+    try { localStorage.setItem('nk_scope', m); } catch (e) {}
+    paintExamScope();
+    try { updateHomeStats(); } catch (e) {}
+}
+
 function updateHomeStats() {
     updateMotivationBanner();
+    paintExamScope();
     const todayStr = formatDate(getNowTR());
 
     const redQuestions = appState.questions.filter(q => 
-        appState.selectedCourses.includes(q.course) && 
+        appState.selectedCourses.includes(q.course) && examOk(q.course) && 
         appState.selectedTopics.includes(q.course + '::' + q.topic) &&
         getCardColor(q, 'question') === 'red'
     );
     const yellowQuestions = appState.questions.filter(q => 
-        appState.selectedCourses.includes(q.course) && 
+        appState.selectedCourses.includes(q.course) && examOk(q.course) && 
         appState.selectedTopics.includes(q.course + '::' + q.topic) &&
         getCardColor(q, 'question') === 'yellow'
     );
     const greenQuestions = appState.questions.filter(q => 
-        appState.selectedCourses.includes(q.course) && 
+        appState.selectedCourses.includes(q.course) && examOk(q.course) && 
         appState.selectedTopics.includes(q.course + '::' + q.topic) &&
         getCardColor(q, 'question') === 'green'
     );
 
     const redNotes = appState.notes.filter(n => 
-        appState.selectedCourses.includes(n.course) && 
+        appState.selectedCourses.includes(n.course) && examOk(n.course) && 
         appState.selectedTopics.includes(n.course + '::' + n.topic) &&
         getCardColor(n, 'note') === 'red'
     );
     const yellowNotes = appState.notes.filter(n => 
-        appState.selectedCourses.includes(n.course) && 
+        appState.selectedCourses.includes(n.course) && examOk(n.course) && 
         appState.selectedTopics.includes(n.course + '::' + n.topic) &&
         getCardColor(n, 'note') === 'yellow'
     );
     const greenNotes = appState.notes.filter(n => 
-        appState.selectedCourses.includes(n.course) && 
+        appState.selectedCourses.includes(n.course) && examOk(n.course) && 
         appState.selectedTopics.includes(n.course + '::' + n.topic) &&
         getCardColor(n, 'note') === 'green'
     );
@@ -5218,14 +5249,14 @@ function startReview(mode, boxColor = 'red', specificItem = null, isArchiveMode 
         if (mode === 'questions') {
             currentReviewQueue = appState.questions.filter(q => 
                 q.nextReview && q.nextReview <= todayStr &&
-                appState.selectedCourses.includes(q.course) && 
+                appState.selectedCourses.includes(q.course) && examOk(q.course) && 
                 appState.selectedTopics.includes(q.course + '::' + q.topic)
             );
             currentReviewQueue.sort((a, b) => (a.nextReview || '').localeCompare(b.nextReview || '') || a.id - b.id);
         } else {
             currentReviewQueue = appState.notes.filter(n => 
                 n.nextReview && n.nextReview <= todayStr &&
-                appState.selectedCourses.includes(n.course) && 
+                appState.selectedCourses.includes(n.course) && examOk(n.course) && 
                 appState.selectedTopics.includes(n.course + '::' + n.topic)
             );
             currentReviewQueue.sort((a, b) => (a.nextReview || '').localeCompare(b.nextReview || '') || a.id - b.id);
@@ -5246,13 +5277,13 @@ function startReview(mode, boxColor = 'red', specificItem = null, isArchiveMode 
         let filtered = [];
         if (mode === 'questions') {
             filtered = appState.questions.filter(q => 
-                appState.selectedCourses.includes(q.course) && 
+                appState.selectedCourses.includes(q.course) && examOk(q.course) && 
                 appState.selectedTopics.includes(q.course + '::' + q.topic) &&
                 getCardColor(q, 'question') === boxColor
             );
         } else {
             filtered = appState.notes.filter(n => 
-                appState.selectedCourses.includes(n.course) && 
+                appState.selectedCourses.includes(n.course) && examOk(n.course) && 
                 appState.selectedTopics.includes(n.course + '::' + n.topic) &&
                 getCardColor(n, 'note') === boxColor
             );
