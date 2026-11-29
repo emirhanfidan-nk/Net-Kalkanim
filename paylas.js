@@ -133,6 +133,7 @@
       'Ben "soru hazırla" dersem:\nTÜR: SORU\nDERS: (aşağıdaki listeden)\nKONU: (aşağıdaki listeden)\nCEVAP: (doğru şık harfi, A-E)\nNOT: (anlamadığım yerin kısa notu, en fazla 3-4 cümle)\n\n' +
       'Ben "not hazırla" dersem:\nTÜR: KART\nDERS: (aşağıdaki listeden)\nKONU: (aşağıdaki listeden)\nÖN: (kısa soru veya başlık)\nARKA: (kısa bilgi)\n\n' +
       'Ben "formül hazırla" dersem:\nTÜR: FORMÜL\nDERS: (aşağıdaki listeden)\nBAŞLIK: (formülün kısa adı)\nFORMÜL: (her formülü ayrı satıra ve LaTeX olarak $ işaretleri arasına yaz, ör. $F = m \\cdot a$ ; istersen satırın başına kısa etiket koy, ör. Düz tel: $B = \\frac{2ki}{d}$)\n\n' +
+      'YAZIM KURALI (soru notu ve kart için; FORMÜL hariç): Yazdığın metin Net Kalkanım uygulamasında uygulamanın kendi yazı tipiyle düz metin olarak gösterilecek, o yüzden sade yaz. Matematik ve fizik ifadelerini şöyle yaz: üs için x^{2}, indis için a_{1}, kesir için \\frac{pay}{payda}, ayrıca \\cdot \\times \\sqrt{x} \\pi \\leq \\geq \\neq \\pm \\to \\Rightarrow \\dots yazabilirsin. $ işareti, tablo, başlık (#), kod bloğu, madde işareti ve başka LaTeX komutları kullanma. Önemli bir kelimeyi vurgulamak için **kalın** yazabilirsin. Cümleleri kısa tut, adım adım ve öğrenci diliyle anlat, her adımı yeni satıra yaz.\n\n' +
       'DERS ve KONU sadece şu listeden seçilmeli, aynen yazılmalı:\n' + lines.join('\n') + '\n\nŞimdi sadece "Hazır" de.';
   }
 
