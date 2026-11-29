@@ -4748,9 +4748,10 @@ function getEstimatedTime(count) {
 
 // Güncellenmiş ana ekran istatistikleri
 // TYT / AYT kapsamı (ana sayfa seçici). 'all' | 'tyt' | 'ayt'. Ön eki olmayan dersler her kapsamda görünür.
-try { appState.examScope = localStorage.getItem('nk_scope') || 'all'; } catch (e) { appState.examScope = 'all'; }
+let nkExamScope = 'all';
+try { nkExamScope = localStorage.getItem('nk_scope') || 'all'; } catch (e) {}
 function examOk(course) {
-    const m = appState.examScope || 'all';
+    const m = nkExamScope || 'all';
     if (m === 'all') return true;
     const u = String(course || '').toLocaleUpperCase('tr-TR');
     if (u.startsWith('TYT')) return m === 'tyt';
@@ -4758,7 +4759,7 @@ function examOk(course) {
     return true;
 }
 function paintExamScope() {
-    const m = appState.examScope || 'all';
+    const m = nkExamScope || 'all';
     document.querySelectorAll('#exam-scope button').forEach(b => {
         const on = b.dataset.m === m;
         b.style.background = on ? '#0d9488' : 'transparent';
@@ -4766,7 +4767,7 @@ function paintExamScope() {
     });
 }
 function setExamScope(m) {
-    appState.examScope = m;
+    nkExamScope = m;
     try { localStorage.setItem('nk_scope', m); } catch (e) {}
     paintExamScope();
     try { updateHomeStats(); } catch (e) {}
@@ -6754,6 +6755,7 @@ function getCampFilteredList() {
         (appState.archSelectedTopics.length === 0 || appState.archSelectedTopics.includes(item.course + '::' + item.topic)) &&
         // Kırmızı kutu kamp havuzuna hiç girmez — kırmızı zaten Günlük Tekrar'da ayrı gösteriliyor.
         getCardColor(item, colorType) !== 'red' &&
+        examOk(item.course) &&
         (campColorFilter === 'all' || getCardColor(item, colorType) === campColorFilter)
     );
 }
