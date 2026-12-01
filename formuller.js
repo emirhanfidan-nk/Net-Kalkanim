@@ -1,5 +1,5 @@
 /* Net Kalkanım - Formüller
-   Derslere göre dizilmiş, arama yapılabilen bir formül başvuru bölümü. Tekrar kutularına GİRMEZ (ezberlenecek kart değil, bakılacak yer).
+   Derslere göre dizilmiş, arama yapılabilen bir formül başvuru bölümü. İstenen formül "Tekrara ekle" ile not kartı olarak tekrar kutularına eklenir.
    - Hazır formüller (BUILTIN): herkeste görünür. Yeni formül eklemek için listeye bir satır eklemek yeterli.
    - Kişisel formüller: kullanıcı ekler (elle ya da Gemini ile), ayarlarla birlikte buluta yedeklenir (appState.formuller).
    - Favoriler (yıldız) cihaza özel tutulur. */
@@ -623,6 +623,9 @@
         card.appendChild(fg);
       }
       if (x.kaynak) card.appendChild(el('div', 'margin-top:8px;font-size:10px;font-weight:600;color:#94a3b8', 'Kaynak: ' + x.kaynak));
+      var addB = el('button', 'display:block;width:100%;margin-top:12px;padding:10px;border-radius:12px;border:1px solid var(--t1,#0d9488);background:transparent;color:var(--ta,#0f766e);font-size:12px;font-weight:800', '+ Tekrara ekle');
+      addB.onclick = function () { var ps = pieces(x); if (ps.length === 1) addCards(x, ps); else openPick(x); };
+      card.appendChild(addB);
       if (x.mine) {
         var row = el('div', 'display:flex;gap:14px;margin-top:10px');
         var ed = el('button', 'border:0;background:transparent;font-size:11px;font-weight:700;color:var(--ta,#0d9488);padding:0', 'Düzenle');
@@ -644,6 +647,94 @@
       flushFit();
       if (idx < items.length) requestAnimationFrame(step);
     })();
+  }
+
+  /* ---------- Tekrara ekle: her formül ayrı bir not kartı (ön: soru, arka: formül) ---------- */
+  var DERS_TOPIC = 'Formüller';
+  function pieces(x) {
+    var out = [], lead = '';
+    String(x.formul).split('\n').forEach(function (raw) {
+      var ln = raw.trim();
+      if (!ln) return;
+      var m = ln.match(/^([^$:\\=]{2,90}):\s*(.*)$/);
+      if (m && !m[2]) { lead = ln; return; }
+      if (m) out.push({ label: m[1].trim(), lines: [m[2]] });
+      else if (out.length) out[out.length - 1].lines.push(ln);
+      else out.push({ label: '', lines: [ln] });
+      if (lead) { out[out.length - 1].lines.unshift(lead); lead = ''; }
+    });
+    return out.map(function (p, i) {
+      var q = p.label
+        ? p.label.replace(/\s+formül(ü|leri)$/i, '') + ' formülü nedir?\n(' + x.baslik + ')'
+        : x.baslik + ' formülü nedir?';
+      return { key: x.id + '#' + i, name: p.label || x.baslik, front: q, back: p.lines.join('\n') };
+    });
+  }
+  function added(key) { return (appState.notes || []).some(function (n) { return n.formulaKey === key; }); }
+  var busy = {};
+  async function addCards(x, ps) {
+    var fresh = ps.filter(function (p) { return !added(p.key) && !busy[p.key]; });
+    if (!fresh.length) return 0;
+    fresh.forEach(function (p) { busy[p.key] = 1; });
+    var n = 0;
+    try {
+      var course = x.ders, tkey = course + '::' + DERS_TOPIC;
+      if (!appState.categories[course]) appState.categories[course] = [];
+      if (appState.categories[course].indexOf(DERS_TOPIC) < 0) appState.categories[course].push(DERS_TOPIC);
+      [['selectedCourses', course], ['selectedTopics', tkey], ['archSelectedCourses', course], ['archSelectedTopics', tkey]].forEach(function (a) {
+        if (!Array.isArray(appState[a[0]])) appState[a[0]] = [];
+        if (appState[a[0]].indexOf(a[1]) < 0) appState[a[0]].push(a[1]);
+      });
+      var next = getNowTR(); next.setDate(next.getDate() + (appState.noteIntervals[0] || 1));
+      for (var i = 0; i < fresh.length; i++) {
+        var id = Date.now() + i;
+        var note = {
+          id: id, course: course, topic: DERS_TOPIC, img: null, note: fresh[i].front, note_back: fresh[i].back, note_back_img: null,
+          stage: 0, nextReview: formatDate(next), lastReviewedDate: '', createdDate: formatDate(getNowTR()), sortOrder: id, formulaKey: fresh[i].key
+        };
+        await saveNote(note);
+        appState.notes.push(note);
+        n++;
+      }
+      try { recordActivityToday(); } catch (e) {}
+      await persist();
+    } catch (e) { console.warn(e); toast('Eklenemedi, tekrar dene', true); }
+    fresh.forEach(function (p) { delete busy[p.key]; });
+    if (n) toast(n === 1 ? 'Tekrara eklendi' : n + ' formül tekrara eklendi');
+    return n;
+  }
+  function openPick(x) {
+    var ov = el('div', 'position:fixed;inset:0;z-index:2147483200;background:rgba(15,23,42,.45);display:flex;align-items:flex-end;justify-content:center');
+    var box = el('div', 'width:100%;max-width:480px;max-height:80vh;overflow-y:auto;background:var(--nk-surf,#fff);border-radius:22px 22px 0 0;padding:18px 18px 28px');
+    ov.appendChild(box);
+    ov.onclick = function (e) { if (e.target === ov) ov.remove(); };
+    function draw() {
+      box.innerHTML = '';
+      box.appendChild(el('div', 'font-weight:800;font-size:16px;color:var(--nk-ink,#0f172a)', 'Hangisini ezberleyeceksin?'));
+      box.appendChild(el('div', 'font-size:11px;font-weight:600;color:#64748b;margin:4px 0 12px', 'Önde adı sorulur, arkada formül çıkar.'));
+      var ps = pieces(x);
+      ps.forEach(function (p) {
+        var has = added(p.key);
+        var row = el('div', 'display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--nk-line,#e2e8f0)');
+        var mid = el('div', 'flex:1;min-width:0');
+        mid.appendChild(el('div', 'font-weight:800;font-size:13px;color:var(--nk-ink,#0f172a)', p.name));
+        p.back.split('\n').forEach(function (ln) { mid.appendChild(renderLine(ln)); });
+        row.appendChild(mid);
+        var b = el('button', 'flex:none;padding:8px 12px;border-radius:10px;border:0;font-size:12px;font-weight:800;background:' + (has ? 'var(--nk-soft,#f1f5f9)' : 'var(--t1,#0d9488)') + ';color:' + (has ? '#64748b' : '#fff'), has ? '✓ Eklendi' : 'Ekle');
+        b.disabled = has;
+        b.onclick = async function () { b.disabled = true; await addCards(x, [p]); draw(); };
+        row.appendChild(b);
+        box.appendChild(row);
+        watchFit(row);
+      });
+      var close = el('button', 'width:100%;margin-top:12px;padding:13px;border-radius:12px;border:0;background:var(--nk-soft,#f1f5f9);color:var(--nk-mute,#475569);font-weight:700;font-size:13px', 'Kapat');
+      close.onclick = function () { ov.remove(); };
+      box.appendChild(close);
+      flushFit();
+    }
+    loadKatex();
+    document.body.appendChild(ov);
+    draw();
   }
 
   /* ---------- Kaydetme ---------- */

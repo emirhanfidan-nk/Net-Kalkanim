@@ -2,9 +2,9 @@
    window.__nkFmt(metin) -> güvenli (kaçışlı) HTML */
 (function () {
   'use strict';
-  var SYM = { dots: '…', ldots: '…', cdots: '⋯', cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥', neq: '≠', ne: '≠', approx: '≈', equiv: '≡', infty: '∞', pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', theta: 'θ', lambda: 'λ', mu: 'μ', sigma: 'σ', Sigma: 'Σ', sum: '∑', prod: '∏', int: '∫', omega: 'ω', Omega: 'Ω', phi: 'φ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', rho: 'ρ', tau: 'τ', eta: 'η', kappa: 'κ', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', implies: '⇒', Leftrightarrow: '⇔', iff: '⇔', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', forall: '∀', exists: '∃', circ: '°', degree: '°', angle: '∠', perp: '⊥', parallel: '∥', quad: ' ', qquad: '  ', neg: '¬', land: '∧', lor: '∨', emptyset: '∅', prime: '′', ' ': ' ' };
+  var SYM = { dots: '…', ldots: '…', cdots: '⋯', cdot: '·', times: '×', div: '÷', pm: '±', mp: '∓', leq: '≤', le: '≤', geq: '≥', ge: '≥', neq: '≠', ne: '≠', approx: '≈', equiv: '≡', infty: '∞', pi: 'π', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', Delta: 'Δ', theta: 'θ', lambda: 'λ', mu: 'μ', sigma: 'σ', Sigma: 'Σ', sum: '∑', prod: '∏', int: '∫', omega: 'ω', Omega: 'Ω', phi: 'φ', varphi: 'φ', epsilon: 'ε', varepsilon: 'ε', rho: 'ρ', tau: 'τ', eta: 'η', kappa: 'κ', to: '→', rightarrow: '→', leftarrow: '←', Rightarrow: '⇒', implies: '⇒', Leftrightarrow: '⇔', iff: '⇔', in: '∈', notin: '∉', subset: '⊂', cup: '∪', cap: '∩', forall: '∀', exists: '∃', circ: '°', degree: '°', angle: '∠', perp: '⊥', parallel: '∥', quad: ' ', qquad: '  ', neg: '¬', land: '∧', lor: '∨', emptyset: '∅', vert: '|', mid: '|', cdotp: '·', leftrightarrow: '↔', prime: '′', ' ': ' ' };
   var SKIP = { left: 1, right: 1, displaystyle: 1, textstyle: 1, limits: 1, nolimits: 1, big: 1, Big: 1, bigg: 1, Bigg: 1 };
-  var TXT = { text: 1, mathrm: 1, textbf: 1, mathbf: 1, mathit: 1, operatorname: 1, mbox: 1, textit: 1, boldsymbol: 1 };
+  var TXT = { text: 1, mathrm: 1, textbf: 1, mathbf: 1, mathit: 1, operatorname: 1, mbox: 1, textit: 1, boldsymbol: 1, mathbb: 1 };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function parse(t, tex) {
     var out = '', i = 0;
@@ -26,6 +26,9 @@
           var nm = m[1]; i += m[0].length;
           if (nm === 'frac' || nm === 'dfrac' || nm === 'tfrac') { var a = arg(), b = arg(); out += '<span class="nkfr"><span>' + parse(a, tex) + '</span><span>' + parse(b, tex) + '</span></span>'; continue; }
           if (nm === 'sqrt') { if (t[i] === '[') { var e = t.indexOf(']', i); if (e > 0) i = e + 1; } var r = arg(); out += '√<span class="nkrt">' + parse(r, tex) + '</span>'; continue; }
+          if (nm === 'vec' || nm === 'overrightarrow') { out += parse(arg(), tex) + '\u20d7'; continue; }
+          if (nm === 'bar' || nm === 'overline') { out += parse(arg(), tex) + '\u0305'; continue; }
+          if (nm === 'binom') { var n1 = arg(), n2 = arg(); out += 'C(' + parse(n1, tex) + ', ' + parse(n2, tex) + ')'; continue; }
           if (TXT[nm]) { out += parse(arg(), tex); continue; }
           if (SKIP[nm]) { if (t[i] === '.') i++; continue; }
           if (SYM[nm] != null) { out += SYM[nm]; continue; }
