@@ -14,6 +14,7 @@
   function blocked() {
     var o = document.getElementById('onboarding-modal'), t = document.getElementById('app-tour'), l = document.getElementById('login-screen');
     if (o && !o.classList.contains('hidden')) return true;
+    if (document.getElementById('nk-coach')) return true;
     if (t && t.style.display !== 'none') return true;
     if (l && l.style.display !== 'none' && getComputedStyle(l).display !== 'none') return true;
     return false;

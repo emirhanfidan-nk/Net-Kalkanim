@@ -105,7 +105,7 @@
     var rev = document.getElementById('review-modal');
     var revOpen = rev && !rev.classList.contains('hidden');
     return typeof appState !== 'undefined' && appState && appState.field && appState.hasSeenOnboarding &&
-      loginGone && !onbOpen && !revOpen && !document.querySelector('.nk-o-ov');
+      loginGone && !onbOpen && !revOpen && !document.getElementById('nk-coach') && !document.querySelector('.nk-o-ov');
   }
 
   function start() {
@@ -124,6 +124,6 @@
     })();
   }
 
-  window.__nkYenilikler = { show: show, version: VERSION };
+  window.__nkYenilikler = { show: show, version: VERSION, mark: mark };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

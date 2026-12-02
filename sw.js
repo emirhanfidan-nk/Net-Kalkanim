@@ -1,6 +1,6 @@
 // Sürüm numarasını artık elle değiştirmen gerekmiyor: uygulama dosyaları her açılışta
 // internetten kontrol edilir, internet yoksa kayıtlı kopya kullanılır.
-const CACHE_NAME = 'net-kalkanim-v141';
+const CACHE_NAME = 'net-kalkanim-v142';
 
 const APP_SHELL = [
   './',
@@ -30,6 +30,7 @@ const APP_SHELL = [
   './onboarding.js',
   './haftalik.js',
   './ipuclari.js',
+  './rehber.js',
   './yenilikler.js',
   './manifest.json',
   './logo.png'

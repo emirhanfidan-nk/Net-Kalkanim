@@ -97,10 +97,16 @@
         };
       });
     } else {
-      frame('<h1>Nasıl kullanacaksın?</h1><p class="s">Sekmeleri ilk açtığında küçük ipuçları göreceksin.</p>' +
-        num(1, 'Ekle', 'Anlamadığın ya da yanlış yaptığın bir soruyu fotoğraflayıp kaydedebilirsin.') + num(2, 'Tekrar et', 'Tekrar zamanı gelen kartlar ana sayfada seni bekler. Kartı çözünce ne kadar zorlandığını seçebilirsin.') + num(3, 'Her gün devam et', 'Günün kartlarını bitirdikçe serin uzar.'),
-        replay ? 'Tamam' : 'Başla');
-      document.getElementById('nkonb-go').onclick = function () {
+      frame('<div style="text-align:center"><span class="nkonb-ic" style="width:72px;height:72px;border-radius:24px;margin:0 auto 20px;font-size:30px">' + ico('question') + '</span><h1>Hadi bir kart çözelim</h1>' +
+        '<p class="s">Sana örnek bir biyoloji sorusu hazırladım. Uygulamayı birlikte kullanıp nasıl çalıştığına bakalım. Bir dakikadan kısa sürer.</p></div>', 'Deneyelim', { skip: 'Şimdilik geç' });
+      document.getElementById('nkonb-go').onclick = async function () {
+        if (!window.__nkCoach) { try { finishOnboarding(); } catch (e) {} return; }
+        var wasSeen = appState.hasSeenOnboarding;
+        host.classList.add('hidden');
+        if (!wasSeen) { appState.hasSeenOnboarding = true; try { await saveSettings(); } catch (e) {} }
+        window.__nkCoach.start();
+      };
+      document.getElementById('nkonb-skip').onclick = function () {
         try { localStorage.setItem('nk_tips_on', '1'); localStorage.setItem('nk_tips', '{}'); } catch (e) {}
         if (replay) { host.classList.add('hidden'); try { switchTab('home'); } catch (e) {} return; }
         try { finishOnboarding(); } catch (e) { console.warn(e); }
@@ -108,8 +114,7 @@
     }
   }
   function row(ic, t, d) { return '<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="nkonb-ic">' + ico(ic) + '</span><div style="min-width:0"><b style="font-size:15px;font-weight:800;display:block">' + t + '</b><span style="font-size:13px;color:#64748b;font-weight:500">' + d + '</span></div></div>'; }
-  function num(n, t, d) { return '<div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:16px"><span class="nkonb-ic">' + n + '</span><div style="min-width:0"><b style="font-size:16px;font-weight:800;display:block">' + t + '</b><span style="font-size:13.5px;color:#64748b;font-weight:500;line-height:1.45">' + d + '</span></div></div>'; }
-  function opt(k, t, d, sel) { return '<button class="nkonb-opt' + (sel ? ' sel' : '') + '" data-k="' + k + '"><div><b>' + t + '</b><span class="d">' + d + '</span></div></button>'; }
+    function opt(k, t, d, sel) { return '<button class="nkonb-opt' + (sel ? ' sel' : '') + '" data-k="' + k + '"><div><b>' + t + '</b><span class="d">' + d + '</span></div></button>'; }
 
   window.__nkOnb = {
     start: function () {
