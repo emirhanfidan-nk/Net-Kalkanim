@@ -2,13 +2,13 @@
 (function () {
   'use strict';
   var TIPS = {
-    home: ['Günlük Tekrar', 'Kırmızı kutu bugün tekrar edeceklerin, her gün boşaltmaya bak. Sarı yaklaşanlar, yeşil ustalaştıkların. Üstteki TYT/AYT seçiciyle sadece çalıştığın sınavı görürsün.'],
-    add: ['Soru ya da not ekle', 'Soruyu fotoğrafla, kırp, ders ve konuyu seç, kaydet. Cevabı işaretlersen tekrarda kendini sınarsın. Yazılı not için "Yazı" sekmesini kullan.'],
-    library: ['Arşiv', 'Eklediğin her şey burada. Ders ve konuya göre filtrele, ara, düzenle. Rastgele Kamp karışık soru çekip seni sınar, tekrar takvimini bozmaz.'],
-    formul: ['Formüller', 'Ders ve konuya göre formüller. Ezberlemek istediğin formülün altındaki "+ Tekrara ekle" ile onu tekrar kartı yapabilirsin.'],
-    arkadas: ['Arkadaşlar', 'Arkadaş ekle, mesajlaş, soru ve not paylaş. Gelen soruyu "Arşivime ekle" ile kendi tekrarına alabilirsin.'],
-    deneme: ['Denemeler', 'Deneme netlerini ders ders gir, grafikte gelişimini izle. Yanlış yaptığın soruları doğrudan tekrara ekleyebilirsin.'],
-    profile: ['Ayarlar', 'Profil, tema, bildirim ve yedek burada. Kurtarma kodunu bir yere kaydet, telefon değişirse verilerini onunla geri alırsın.']
+    home: ['Ana Sayfa', 'Bugün tekrar etmen gereken soru ve notlar kırmızı kutuda toplanır. Başlat\'a basıp tek tek çözebilirsin. Sarı ve yeşil kutular daha sonra tekrar edeceklerin, acelesi yok.'],
+    add: ['Soru ya da not ekle', 'Zorlandığın bir sorunun fotoğrafını çekebilir, dersini ve konusunu seçip kaydedebilirsin. Kaydettiğin her şey zamanı gelince ana sayfada karşına çıkar.'],
+    library: ['Arşiv', 'Eklediğin bütün soru ve notlar burada durur. Ders ya da konuya göre bulabilir, istersen düzenleyebilirsin. Kendini denemek istersen Rastgele Kamp sana karışık sorular getirir.'],
+    formul: ['Formüller', 'Formülleri derslere göre buradan bakabilirsin. Aklında tutmak istediğin formülü "Tekrara ekle" ile kartlarına katabilirsin.'],
+    arkadas: ['Arkadaşlar', 'Arkadaşlarınla yazışabilir, birbirinize soru ve not gönderebilirsiniz. Gelen bir soruyu beğenirsen kendi arşivine ekleyebilirsin.'],
+    deneme: ['Denemeler', 'Girdiğin deneme netlerinin zamanla nasıl değiştiğini grafikte görebilirsin. Yanlış yaptığın soruları da buradan tekrara ekleyebilirsin.'],
+    profile: ['Ayarlar', 'Adını, temayı ve bildirimleri buradan değiştirebilirsin. Kurtarma kodunu bir yere not etmeyi unutma, telefonunu değiştirirsen verilerini onunla geri alabilirsin.']
   };
   function seen() { try { return JSON.parse(localStorage.getItem('nk_tips') || '{}') || {}; } catch (e) { return {}; } }
   function blocked() {

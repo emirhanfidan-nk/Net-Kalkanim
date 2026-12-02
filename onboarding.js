@@ -51,13 +51,13 @@
   function draw() {
     var main;
     if (step === 0) {
-      frame('<div style="text-align:center"><img src="logo.png" alt="" style="width:92px;height:92px;border-radius:26px;margin:0 auto 22px;display:block;box-shadow:0 10px 30px rgba(13,148,136,.25)"><h1>Unuttuğunu<br>unutmadan tekrar et</h1>' +
-        '<p class="s" style="margin-bottom:26px">Çözemediğin soruları ve notları ekle. Net Kalkanım, tam unutacakken karşına çıkarır.</p></div>' +
-        row('camera', 'Soruyu çek, kaydet', 'Fotoğraf ya da kısa not, 10 saniye.') + row('bell', 'Zamanı gelince hatırlatır', 'Ne zaman tekrar edeceğini sen düşünmezsin.') + row('heart', 'Seri tut', 'Her gün biraz, sınava kadar.'),
+      frame('<div style="text-align:center"><img src="logo.png" alt="" style="width:92px;height:92px;border-radius:26px;margin:0 auto 22px;display:block;box-shadow:0 10px 30px rgba(13,148,136,.25)"><h1>Çalıştıkların<br>aklında kalsın</h1>' +
+        '<p class="s" style="margin-bottom:26px">Zorlandığın soruları ve notları buraya ekleyebilirsin. Unutmaya başladığın zaman uygulama sana tekrar ettirir.</p></div>' +
+        row('camera', 'Zorlandığın soruyu ekle', 'Fotoğrafını çekebilir ya da kısa bir not yazabilirsin.') + row('bell', 'Tekrar zamanı gelince haber verir', 'Neyi ne zaman tekrar edeceğini düşünmene gerek kalmaz.') + row('heart', 'Her gün biraz çalış', 'Serin uzadıkça devam etmek kolaylaşır.'),
         'Başlayalım');
       document.getElementById('nkonb-go').onclick = function () { go(replay ? 4 : 1); };
     } else if (step === 1) {
-      frame('<h1>Sana nasıl hitap edelim?</h1><p class="s">Adınla seslenelim. Sonradan profilinden değiştirebilirsin.</p>' +
+      frame('<h1>Sana nasıl hitap edelim?</h1><p class="s">Adını yazarsan sana adınla seslenebiliriz. İstersen sonra profilinden değiştirebilirsin.</p>' +
         '<input id="nkonb-name" class="nkonb-in" type="text" maxlength="20" autocomplete="given-name" placeholder="Adın"><button class="nkonb-cta" id="nkonb-go" style="width:100%" disabled>Devam</button>', null, { skip: 'Şimdi değil' });
       var inp = document.getElementById('nkonb-name'), b = document.getElementById('nkonb-go');
       try { var pp = JSON.parse(localStorage.getItem('nk_profile') || 'null'); if (pp && pp.name && pp.name !== 'Öğrenci') { inp.value = pp.name; b.disabled = false; } } catch (e) {}
@@ -70,7 +70,7 @@
       b.onclick = save; inp.onkeydown = function (e) { if (e.key === 'Enter') save(); };
       document.getElementById('nkonb-skip').onclick = function () { go(2); };
     } else if (step === 2) {
-      frame('<h1>Hangi müfredata göre çalışıyorsun?</h1><p class="s">Konu listeleri buna göre gelir. Emin değilsen sonradan ayarlardan değiştirebilirsin.</p>' +
+      frame('<h1>Hangi müfredata göre çalışıyorsun?</h1><p class="s">Konu listeleri buna göre hazırlanır. Emin değilsen sonradan ayarlardan değiştirebilirsin.</p>' +
         opt('eski', 'Önceki müfredat', 'Eski konu dağılımı', picked.cur === 'eski') + opt('yeni', 'Yeni müfredat', 'Maarif Modeli', picked.cur === 'yeni'));
       host.querySelectorAll('[data-k]').forEach(function (el) {
         el.onclick = async function () {
@@ -81,7 +81,7 @@
       });
     } else if (step === 3) {
       var F = [['SAYISAL', 'Sayısal', 'Mat, Fizik, Kimya, Biyoloji'], ['EŞİT AĞIRLIK', 'Eşit Ağırlık', 'Mat, Edebiyat, Tarih, Coğrafya'], ['SÖZEL', 'Sözel', 'Edebiyat, Tarih, Coğrafya'], ['DİL', 'Dil', 'Yabancı dil']];
-      frame('<h1>Hangi alana hazırlanıyorsun?</h1><p class="s">Dersler ve konular otomatik gelir.</p><div class="nkonb-grid">' +
+      frame('<h1>Hangi alana hazırlanıyorsun?</h1><p class="s">Dersler ve konular senin için otomatik hazırlanır.</p><div class="nkonb-grid">' +
         F.map(function (f) { return '<button class="nkonb-opt' + (picked.field === f[0] ? ' sel' : '') + '" data-f="' + esc(f[0]) + '"><div><b>' + f[1] + '</b><span class="d">' + f[2] + '</span></div></button>'; }).join('') + '</div>');
       host.querySelectorAll('[data-f]').forEach(function (el) {
         el.onclick = async function () {
@@ -97,8 +97,8 @@
         };
       });
     } else {
-      frame('<h1>3 adımda işte bu kadar</h1><p class="s">Her sekmeye ilk girdiğinde kısa bir ipucu göreceksin.</p>' +
-        num(1, 'Ekle', 'Çözemediğin soruyu fotoğrafla ya da not yaz.') + num(2, 'Tekrar et', 'Zamanı gelince ana sayfada karşına çıkar. Zor, Orta, Kolay diye işaretle.') + num(3, 'Kırmızı kutuyu boşalt', 'Her gün bekleyenleri bitir, serin uzasın.'),
+      frame('<h1>Nasıl kullanacaksın?</h1><p class="s">Sekmeleri ilk açtığında küçük ipuçları göreceksin.</p>' +
+        num(1, 'Ekle', 'Anlamadığın ya da yanlış yaptığın bir soruyu fotoğraflayıp kaydedebilirsin.') + num(2, 'Tekrar et', 'Tekrar zamanı gelen kartlar ana sayfada seni bekler. Kartı çözünce ne kadar zorlandığını seçebilirsin.') + num(3, 'Her gün devam et', 'Günün kartlarını bitirdikçe serin uzar.'),
         replay ? 'Tamam' : 'Başla');
       document.getElementById('nkonb-go').onclick = function () {
         try { localStorage.setItem('nk_tips_on', '1'); localStorage.setItem('nk_tips', '{}'); } catch (e) {}
