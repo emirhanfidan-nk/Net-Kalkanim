@@ -81,7 +81,8 @@
     '.nkfx input,.nkfx textarea{width:100%;border:1.5px solid var(--nkf-line,#cbd5e1);background:transparent;color:inherit;border-radius:14px;padding:13px 14px;font-size:15px;min-height:48px}' +
     '.nkfx .tab{flex:1;padding:9px 0 8px;font-weight:700;border-radius:16px;opacity:.6;transition:all .15s;min-height:56px}.nkfx .tab.on{background:rgba(13,148,136,.16);opacity:1;color:#0d9488;box-shadow:inset 0 0 0 1.5px rgba(13,148,136,.5)}.nkfx .nkft{display:flex;gap:6px}' +
     '.nkfx .dot{display:inline-flex;min-width:20px;height:20px;border-radius:10px;background:#ef4444;color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center;padding:0 6px}' +
-    '.nkfx .bub{max-width:82%;padding:10px 13px;border-radius:16px;font-size:14.5px;margin:4px 0;line-height:1.4;word-break:break-word}' +
+    '@keyframes nkpop{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}' +
+    '.nkfx .nkpop .bub{animation:nkpop .16s ease-out}.nkfx .bub{max-width:82%;padding:10px 13px;border-radius:16px;font-size:14.5px;margin:4px 0;line-height:1.4;word-break:break-word}' +
     '.nkfx .me{margin-left:auto;background:#0d9488;color:#fff}.nkfx .ot{background:var(--nkf-card,#e2e8f0);border:1px solid var(--nkf-line,transparent)}' +
     '.nkfx img.qi{width:100%;border-radius:12px;margin-top:8px}.nkfx .sub{font-size:12px;opacity:.7;font-weight:600}' +
     '.nkfx img.chim{max-width:220px;max-height:240px;border-radius:12px;display:block;cursor:zoom-in}.nkfx .emo{display:flex;gap:2px;flex-wrap:wrap;padding:6px 0;max-height:110px;overflow:auto}.nkfx .emo button{font-size:26px;padding:5px 7px}' +
@@ -307,16 +308,30 @@
     var g = {}; a.forEach(function (x) { var o = g[x.emoji] = g[x.emoji] || { n: 0, me: false, names: [] }; o.n++; o.names.push(x.name); if (x.mine) o.me = true; });
     return '<div style="display:flex;gap:4px;flex-wrap:wrap;margin:-2px 4px 4px;' + (mine ? 'justify-content:flex-end' : '') + '">' + Object.keys(g).map(function (e) { var o = g[e]; return '<button type="button" class="rx" data-re="' + mid + '|' + e + '" title="' + esc(o.names.join(', ')) + '" style="font-size:12px;padding:2px 7px;border-radius:12px;border:1px solid ' + (o.me ? '#0d9488' : 'rgba(128,128,128,.4)') + ';background:' + (o.me ? 'rgba(13,148,136,.15)' : 'transparent') + '">' + e + (o.n > 1 ? ' ' + o.n : '') + '</button>'; }).join('') + '</div>';
   }
+  function dayLabel(t) {
+    var d = new Date(t), n = new Date(), a = new Date(d.getFullYear(), d.getMonth(), d.getDate()), b = new Date(n.getFullYear(), n.getMonth(), n.getDate()), diff = Math.round((b - a) / 864e5);
+    if (diff === 0) return 'Bugün'; if (diff === 1) return 'Dün';
+    return d.getDate() + ' ' + ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'][d.getMonth()] + (d.getFullYear() !== n.getFullYear() ? ' ' + d.getFullYear() : '');
+  }
   function chatHTML(list) {
+    var lastDay = '', prevWho = null;
     return list.map(function (m) {
+      var sep = '', at = m.at || (m.share && m.share.created_at);
+      if (at) { var dl = dayLabel(at); if (dl !== lastDay) { lastDay = dl; prevWho = null; sep = '<div style="text-align:center;margin:12px 0 6px"><span style="font-size:11px;font-weight:700;padding:3px 12px;border-radius:12px;background:rgba(128,128,128,.18);opacity:.85">' + dl + '</span></div>'; } }
+      var who = m.share ? null : (m.mine ? 'me' : (m.who || 'ot')), same = who && who === prevWho; prevWho = who;
+      return sep + (same ? '<div style="margin-top:-3px">' : '<div>') + chatItem(m, same) + '</div>';
+    }).join('');
+  }
+  function chatItem(m, same) {
+    return (function () {
       if (m.share) {
         var x = m.share, d = x.data || {};
         return '<div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;border-color:#0d9488;margin:8px 0"><div style="font-weight:800;font-size:12px">' + (x.kind === 'question' ? '' + I('question') + ' Soru' : '' + I('note') + ' Not') + ' · ' + (x.incoming ? esc(x.sender) : 'Sen') + '</div><div class="sub">' + esc(d.course) + ' › ' + esc(d.topic) + '</div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:140px;margin-top:6px">' : '') + '<div style="font-size:12px;opacity:.85;margin-top:4px">' + sharePreview(x) + '</div>' + (x.incoming && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px">Arşivime ekle</button>' : (x.incoming ? '<div class="sub" style="color:#0d9488;margin-top:4px">✓ Arşivine eklendi</div>' : '')) + '<div class="sub" style="color:#0d9488;margin-top:6px">Aç · ' + ((x.msgs || []).length) + ' yanıt</div></div>';
       }
       var q = m.reply_to ? findMsg(m.reply_to) : null;
       var quote = m.reply_to ? '<div style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
-      return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who ? '' : '<span class="sub" style="margin-left:6px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
-    }).join('');
+      return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who || same ? '' : '<span class="sub" style="margin-left:6px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
+    })();
   }
   async function react(mid, emoji) {
     try { await rpc('nk_react', { p_code: code(), p_msg: mid, p_emoji: emoji }); await pullInbox(); S.keep = true; render(); } catch (e) { toast('Olmadı', true); }
@@ -386,7 +401,7 @@
       var inn = document.getElementById('nkf-in'), tmp = null;
       if (inn) {
         tmp = document.createElement('div');
-        tmp.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;opacity:.7';
+        tmp.className = 'nkpop'; tmp.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;opacity:.7';
         tmp.innerHTML = '<div class="bub me">' + (im ? '<img class="chim" src="' + im + '">' : '') + (v ? fmt(v) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(Date.now()) + '<span style="font-size:11px;margin-left:3px">🕓</span></span></div>';
         inn.appendChild(tmp);
         var bd = document.getElementById('nkf-body'); if (bd) bd.scrollTop = bd.scrollHeight;
