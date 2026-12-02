@@ -378,12 +378,35 @@
     var px = document.getElementById('nkf-pendx'); if (px) px.onclick = function () { S.pend = null; var v = inp.value; footInput(foot, onSend, opts); document.getElementById('nkf-msg').value = v; };
     var rxb = document.getElementById('nkf-rx'); if (rxb) rxb.onclick = function () { S.reply = null; var v = inp.value; footInput(foot, onSend, opts); document.getElementById('nkf-msg').value = v; };
     var qb = document.getElementById('nkf-qb'); if (qb) qb.onclick = function () { pickItem(opts.pick); };
-    var busy = false;
-    var go = async function () {
-      var v = inp.value.trim(); if ((!v && !S.pend) || busy) return; busy = true;
+    var chain = Promise.resolve();
+    var go = function () {
+      var v = inp.value.trim(); if (!v && !S.pend) return;
       var im = S.pend, rp = S.reply; inp.value = ''; S.pend = null; S.reply = null;
-      try { await onSend(v, im, rp ? rp.id : null); await pullInbox(); S.fresh = true; render(); } catch (e) { toast('Gönderilemedi', true); S.pend = im; S.reply = rp; inp.value = v; footInput(foot, onSend, opts); document.getElementById('nkf-msg').value = v; }
-      busy = false;
+      // WhatsApp gibi: mesaj hemen baloncuk olarak görünür, klavye kapanmaz; gönderim arkada sürer
+      var inn = document.getElementById('nkf-in'), tmp = null;
+      if (inn) {
+        tmp = document.createElement('div');
+        tmp.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;opacity:.7';
+        tmp.innerHTML = '<div class="bub me">' + (im ? '<img class="chim" src="' + im + '">' : '') + (v ? fmt(v) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(Date.now()) + '<span style="font-size:11px;margin-left:3px">🕓</span></span></div>';
+        inn.appendChild(tmp);
+        var bd = document.getElementById('nkf-body'); if (bd) bd.scrollTop = bd.scrollHeight;
+      }
+      var pr = document.getElementById('nkf-pend'); if (pr) { pr.style.display = 'none'; pr.innerHTML = ''; }
+      try { inp.focus(); } catch (e) {}
+      chain = chain.then(async function () {
+        try { await onSend(v, im, rp ? rp.id : null); await pullInbox(); }
+        catch (e) {
+          if (tmp && tmp.parentNode) tmp.parentNode.removeChild(tmp);
+          toast('Gönderilemedi', true);
+          if (!inp.value) inp.value = v;
+          if (im && !S.pend) S.pend = im; if (rp && !S.reply) S.reply = rp;
+          footInput(foot, onSend, opts); var ni = document.getElementById('nkf-msg'); if (ni && !ni.value) ni.value = v;
+          return;
+        }
+        var cur = document.getElementById('nkf-msg'), keep = cur ? cur.value : '', hadFocus = cur && document.activeElement === cur;
+        S.fresh = true; render();
+        var n2 = document.getElementById('nkf-msg'); if (n2) { if (keep) n2.value = keep; if (hadFocus) try { n2.focus(); } catch (e) {} }
+      });
     };
     document.getElementById('nkf-send').onclick = go;
     inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
