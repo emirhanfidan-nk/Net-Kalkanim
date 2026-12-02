@@ -3150,7 +3150,7 @@ function renderTourStep() {
 function endAppTour() { if (__tourEl) __tourEl.style.display = 'none'; finishOnboarding(); }
 
 function showOnboarding() {
-    if (window.__nkOnb) { if (appState.hasSeenOnboarding) { startAppTour(); return; } if (window.__nkOnb.start()) return; }
+    if (window.__nkOnb && window.__nkOnb.start()) return;
     window.__onbOpened = {};
     currentOnboardingStep = 1;
     fieldSelectedInOnboarding = false;

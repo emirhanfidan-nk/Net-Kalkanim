@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var NAMES = ['Karşılama', 'İsim', 'Müfredat', 'Alan', 'Nasıl çalışır'];
-  var step = 0, host = null, picked = { cur: null, field: null };
+  var step = 0, pos = 0, seq = [0, 1, 2, 3, 4], replay = false, host = null, picked = { cur: null, field: null };
 
   function css() {
     if (document.getElementById('nkonb-css')) return;
@@ -37,14 +37,14 @@
 
   function frame(inner, cta, opts) {
     opts = opts || {};
-    host.innerHTML = '<div class="nkonb-wrap"><div class="nkonb-top">' + (step > 0 ? '<button class="nkonb-back" id="nkonb-bk" aria-label="Geri">←</button>' : '<span style="width:36px;flex:none"></span>') +
-      '<div class="nkonb-bar">' + NAMES.map(function (_, i) { return '<i class="' + (i <= step ? 'on' : '') + '"></i>'; }).join('') + '</div><span style="width:36px;flex:none"></span></div>' +
+    host.innerHTML = '<div class="nkonb-wrap"><div class="nkonb-top">' + (pos > 0 ? '<button class="nkonb-back" id="nkonb-bk" aria-label="Geri">←</button>' : '<span style="width:36px;flex:none"></span>') +
+      '<div class="nkonb-bar">' + seq.map(function (_, i) { return '<i class="' + (i <= pos ? 'on' : '') + '"></i>'; }).join('') + '</div><span style="width:36px;flex:none"></span></div>' +
       '<div class="nkonb-main">' + inner + '</div>' +
       (cta ? '<button class="nkonb-cta" id="nkonb-go"' + (opts.disabled ? ' disabled' : '') + '>' + cta + '</button>' : '') +
       (opts.skip ? '<button class="nkonb-skip" id="nkonb-skip">' + opts.skip + '</button>' : '') + '</div>';
-    var bk = document.getElementById('nkonb-bk'); if (bk) bk.onclick = function () { go(step - 1); };
+    var bk = document.getElementById('nkonb-bk'); if (bk) bk.onclick = function () { pos = Math.max(0, pos - 1); step = seq[pos]; draw(); };
   }
-  function go(n) { step = Math.max(0, Math.min(NAMES.length - 1, n)); draw(); }
+  function go(id) { pos = Math.max(0, seq.indexOf(id)); step = seq[pos]; draw(); }
 
   async function persist() { try { await saveSettings(); } catch (e) { console.warn(e); } }
 
@@ -55,7 +55,7 @@
         '<p class="s" style="margin-bottom:26px">Çözemediğin soruları ve notları ekle. Net Kalkanım, tam unutacakken karşına çıkarır.</p></div>' +
         row('camera', 'Soruyu çek, kaydet', 'Fotoğraf ya da kısa not, 10 saniye.') + row('bell', 'Zamanı gelince hatırlatır', 'Ne zaman tekrar edeceğini sen düşünmezsin.') + row('heart', 'Seri tut', 'Her gün biraz, sınava kadar.'),
         'Başlayalım');
-      document.getElementById('nkonb-go').onclick = function () { go(1); };
+      document.getElementById('nkonb-go').onclick = function () { go(replay ? 4 : 1); };
     } else if (step === 1) {
       frame('<h1>Sana nasıl hitap edelim?</h1><p class="s">Adınla seslenelim. Sonradan profilinden değiştirebilirsin.</p>' +
         '<input id="nkonb-name" class="nkonb-in" type="text" maxlength="20" autocomplete="given-name" placeholder="Adın"><button class="nkonb-cta" id="nkonb-go" style="width:100%" disabled>Devam</button>', null, { skip: 'Şimdi değil' });
@@ -97,10 +97,14 @@
         };
       });
     } else {
-      frame('<h1>3 adımda işte bu kadar</h1><p class="s">Ayarlardaki "Uygulama Rehberi"nden detaylı turu istediğin zaman açabilirsin.</p>' +
+      frame('<h1>3 adımda işte bu kadar</h1><p class="s">Her sekmeye ilk girdiğinde kısa bir ipucu göreceksin.</p>' +
         num(1, 'Ekle', 'Çözemediğin soruyu fotoğrafla ya da not yaz.') + num(2, 'Tekrar et', 'Zamanı gelince ana sayfada karşına çıkar. Zor, Orta, Kolay diye işaretle.') + num(3, 'Kırmızı kutuyu boşalt', 'Her gün bekleyenleri bitir, serin uzasın.'),
-        'Başla');
-      document.getElementById('nkonb-go').onclick = function () { try { finishOnboarding(); } catch (e) { console.warn(e); } };
+        replay ? 'Tamam' : 'Başla');
+      document.getElementById('nkonb-go').onclick = function () {
+        try { localStorage.setItem('nk_tips_on', '1'); localStorage.setItem('nk_tips', '{}'); } catch (e) {}
+        if (replay) { host.classList.add('hidden'); try { switchTab('home'); } catch (e) {} return; }
+        try { finishOnboarding(); } catch (e) { console.warn(e); }
+      };
     }
   }
   function row(ic, t, d) { return '<div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="nkonb-ic">' + ico(ic) + '</span><div style="min-width:0"><b style="font-size:15px;font-weight:800;display:block">' + t + '</b><span style="font-size:13px;color:#64748b;font-weight:500">' + d + '</span></div></div>'; }
@@ -111,7 +115,7 @@
     start: function () {
       css(); host = document.getElementById('onboarding-modal'); if (!host) return false;
       host.className = 'nkonb fixed inset-0 z-[100]'; host.style.cssText = 'position:fixed;inset:0;z-index:100;height:100dvh';
-      step = 0; picked = { cur: appState.curriculum || null, field: appState.field || null };
+      replay = !!appState.hasSeenOnboarding; seq = replay ? [0, 4] : [0, 1, 2, 3, 4]; pos = 0; step = 0; picked = { cur: appState.curriculum || null, field: appState.field || null };
       try { switchTab('home'); } catch (e) {}
       draw(); host.classList.remove('hidden');
       return true;
