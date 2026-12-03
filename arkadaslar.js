@@ -380,8 +380,10 @@
     foot.innerHTML = (S.reply ? '<div style="display:flex;gap:8px;align-items:center;border-left:3px solid #0d9488;background:rgba(13,148,136,.12);border-radius:8px;padding:6px 10px;margin-bottom:6px"><div style="flex:1;min-width:0;font-size:12px"><b>' + esc(S.reply.who) + '</b><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8">' + esc(S.reply.text) + '</div></div><button id="nkf-rx" class="g" style="padding:4px 10px">' + I('close') + '</button></div>' : '') + '<div id="nkf-pend" style="display:' + (S.pend ? 'flex' : 'none') + ';gap:8px;align-items:center;margin-bottom:6px">' + (S.pend ? '<img src="' + S.pend + '" style="height:56px;border-radius:10px"><button class="g" id="nkf-pendx">Kaldır</button>' : '') + '</div>' +
       '<div id="nkf-emo" class="emo" style="display:none">' + EMO.map(function (e) { return '<button type="button" data-e="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button class="g" id="nkf-eb" style="padding:0;font-size:22px;width:46px;height:48px;flex:none">' + I('smile') + '</button><button class="g" id="nkf-cb" style="padding:0;font-size:22px;width:46px;height:48px;flex:none">' + I('camera') + '</button><button class="g" id="nkf-pb" style="padding:0;font-size:22px;width:46px;height:48px;flex:none">' + I('image') + '</button>' + (opts.pick ? '<button class="g" id="nkf-qb" style="padding:0 14px;font-size:15px;height:48px;flex:none">' + I('question') + ' Soru/Not</button>' : '') + '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center"><input id="nkf-msg" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences" enterkeyhint="send" style="flex:1;min-width:0"><button class="b" id="nkf-send" style="flex:none">Gönder</button></div>';
+      '<div style="display:flex;gap:8px;align-items:center"><textarea id="nkf-msg" rows="1" placeholder="Mesaj yaz..." maxlength="1000" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences" enterkeyhint="enter" style="flex:1;min-width:0;resize:none;max-height:130px;line-height:1.35;overflow-y:auto;font-family:inherit"></textarea><button class="b" id="nkf-send" style="flex:none">Gönder</button></div>';
     var inp = document.getElementById('nkf-msg');
+    var grow = function () { inp.style.height = 'auto'; inp.style.height = Math.min(130, inp.scrollHeight) + 'px'; };
+    inp.addEventListener('input', grow); setTimeout(grow, 0);
     document.getElementById('nkf-eb').onclick = function () { var e = document.getElementById('nkf-emo'); e.style.display = e.style.display === 'none' ? 'flex' : 'none'; };
     document.querySelectorAll('#nkf-emo button').forEach(function (b) { b.onclick = function () { var p = inp.selectionStart == null ? inp.value.length : inp.selectionStart; inp.value = inp.value.slice(0, p) + b.dataset.e + inp.value.slice(p); inp.focus(); try { inp.setSelectionRange(p + b.dataset.e.length, p + b.dataset.e.length); } catch (x) {} }; });
     var getPhoto = function (src) {
@@ -397,7 +399,7 @@
     var chain = Promise.resolve();
     var go = function () {
       var v = inp.value.trim(); if (!v && !S.pend) return;
-      var im = S.pend, rp = S.reply; inp.value = ''; S.pend = null; S.reply = null;
+      var im = S.pend, rp = S.reply; inp.value = ''; S.pend = null; S.reply = null; inp.style.height = 'auto';
       // WhatsApp gibi: mesaj hemen baloncuk olarak görünür, klavye kapanmaz; gönderim arkada sürer
       var inn = document.getElementById('nkf-in'), tmp = null;
       if (inn) {
@@ -425,7 +427,7 @@
       });
     };
     document.getElementById('nkf-send').onclick = go;
-    inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); go(); } };
   }
   function scrollEnd() { if (S.fresh) { S.fresh = false; var b = document.getElementById('nkf-body'); if (b) setTimeout(function () { b.scrollTop = b.scrollHeight; }, 30); } }
   function wireInn(inn) {
