@@ -23,6 +23,33 @@
   function saveSeen() { try { localStorage.setItem('nk_fr_seen', JSON.stringify(S.seen)); } catch (e) {} }
   function myName() { try { var q = localStorage.getItem('nk_fr_name'); if (q && q !== 'Öğrenci') return q; } catch (e) {} try { var p = JSON.parse(localStorage.getItem('nk_profile') || 'null'); if (p && p.name) return p.name; } catch (e) {} return 'Öğrenci'; }
 
+  // Sohbet önbelleği: açılışta eski mesajlar anında görünür, sunucudan sadece yeniler çekilir
+  var snapTimer = null;
+  function idb() {
+    return new Promise(function (res, rej) {
+      try { var o = indexedDB.open('nk-chat', 1); o.onupgradeneeded = function () { o.result.createObjectStore('kv'); }; o.onsuccess = function () { res(o.result); }; o.onerror = function () { rej(o.error); }; } catch (e) { rej(e); }
+    });
+  }
+  function snapSave() {
+    clearTimeout(snapTimer);
+    snapTimer = setTimeout(function () {
+      var c = code(); if (!c || !S.since) return;
+      idb().then(function (db) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ me: S.me, friends: S.friends, groups: S.groups, shares: S.shares, gmsgs: S.gmsgs, dms: S.dms, greads: S.greads, since: S.since }, 'snap:' + c); }).catch(function () {});
+    }, 2500);
+  }
+  function snapLoad() {
+    var c = code(); if (!c) return Promise.resolve(false);
+    return idb().then(function (db) {
+      return new Promise(function (res) {
+        var r = db.transaction('kv').objectStore('kv').get('snap:' + c);
+        r.onsuccess = function () {
+          var d = r.result; if (!d || S.since) return res(false);
+          S.me = S.me || d.me; S.friends = d.friends || []; S.groups = d.groups || []; S.shares = d.shares || {}; S.gmsgs = d.gmsgs || {}; S.dms = d.dms || {}; S.greads = d.greads || {}; S.since = d.since; res(true);
+        };
+        r.onerror = function () { res(false); };
+      });
+    }).catch(function () { return false; });
+  }
   async function ensureMe() {
     if (S.me) return S.me;
     S.me = await rpc('nk_me', { p_code: code(), p_name: myName() });
@@ -30,11 +57,11 @@
     return S.me;
   }
   async function refreshLists() {
-    S.friends = await rpc('nk_friend_list', { p_code: code() }) || [];
-    S.groups = await rpc('nk_group_list', { p_code: code() }) || [];
+    var r = await Promise.all([rpc('nk_friend_list', { p_code: code() }), rpc('nk_group_list', { p_code: code() })]);
+    S.friends = r[0] || []; S.groups = r[1] || []; snapSave();
   }
   async function pullInbox() {
-    if (!S.me) return;
+    if (!code()) return;
     var r = await rpc('nk_inbox', { p_code: code(), p_since: S.since });
     (r.shares || []).forEach(function (s) { S.shares[s.id] = s; });
     (r.gmsgs || []).forEach(function (m) { var a = S.gmsgs[m.group_id] = S.gmsgs[m.group_id] || {}; a[m.id] = m; });
@@ -43,7 +70,7 @@
     var rs = {}; (r.reacts || []).forEach(function (x) { (rs[x.msg_id] = rs[x.msg_id] || []).push(x); });
     var sig = JSON.stringify(r.reacts || []), rch = sig !== S.rsig ? 1 : 0; S.rsig = sig; S.reacts = rs;
     S.since = r.now;
-    badge();
+    badge(); snapSave();
     return (r.shares || []).length + (r.gmsgs || []).length + (r.dms || []).length + rch;
   }
   function findMsg(id) {
@@ -139,9 +166,10 @@
     build();
     S.view = null; if (!S.tab) S.tab = 'sohbet';
     document.getElementById('nkf').classList.remove('on');
+    if (!S.me && !S.since) await snapLoad();
     if (S.me) { render(); } else { render('load'); }
-    try { await ensureMe(); S.needName = !S.me.name || S.me.name === 'Öğrenci'; await refreshLists(); await pullInbox(); if (S.admin === undefined || S.admin === null) { rpc('nk_admin_stats', { p_code: code() }).then(function (r) { S.admin = r && r.ok ? r : false; if (S.admin && S.tab === 'arkadas' && !S.view) render(); }).catch(function () {}); } }
-    catch (e) { var i = document.getElementById('nkfi'); if (i) i.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:34px">' + I('wifioff') + '</div><b>Bağlantı kurulamadı</b><div class="sub" style="margin:4px 0 10px">İnternetini kontrol edip tekrar dene.</div><button class="b" id="nkf-retry">Tekrar dene</button></div>'; var rb = document.getElementById('nkf-retry'); if (rb) rb.onclick = function () { S.me = null; onTab(); }; return; }
+    try { await Promise.all([ensureMe(), refreshLists(), pullInbox()]); S.needName = !S.me.name || S.me.name === 'Öğrenci'; if (S.admin === undefined || S.admin === null) { rpc('nk_admin_stats', { p_code: code() }).then(function (r) { S.admin = r && r.ok ? r : false; if (S.admin && S.tab === 'arkadas' && !S.view) render(); }).catch(function () {}); } }
+    catch (e) { if (S.me) { S.needName = !S.me.name || S.me.name === 'Öğrenci'; render(); return; } var i = document.getElementById('nkfi'); if (i) i.innerHTML = '<div class="card" style="text-align:center"><div style="font-size:34px">' + I('wifioff') + '</div><b>Bağlantı kurulamadı</b><div class="sub" style="margin:4px 0 10px">İnternetini kontrol edip tekrar dene.</div><button class="b" id="nkf-retry">Tekrar dene</button></div>'; var rb = document.getElementById('nkf-retry'); if (rb) rb.onclick = function () { S.me = null; onTab(); }; return; }
     render();
   }
   function isActive() { var t = document.getElementById('arkadas'), o = document.getElementById('nkf'); return !!((t && t.classList.contains('active')) || (o && o.classList.contains('on'))); }
@@ -691,6 +719,7 @@
     document.addEventListener('click', function (e) { var h = e.target && e.target.closest && e.target.closest('#home h2'); if (h && S.admin && /^\s*Günlük Tekrar\s*$/.test(h.textContent)) { build(); S.view = { t: 'stats' }; render(); } });
     setTimeout(addHeaderBtn, 1500);
     try { if (/[?&]nkf=1/.test(location.search)) setTimeout(function () { switchTab('arkadas'); }, 2500); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nk-open') switchTab('arkadas'); }); } catch (e) {}
+    snapLoad();
     setInterval(tick, 8000);
     setInterval(async function () { if (document.hidden || !code() || !appState || !appState.field) return; try { await ensureMe(); await pullInbox(); } catch (e) {} }, 45000);
     setTimeout(async function () { try { if (appState && appState.field && code()) { await ensureMe(); await pullInbox(); } } catch (e) {} }, 4000);
