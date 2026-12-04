@@ -43,6 +43,7 @@
 
     var rDark = findRow(list, '#dark-mode-toggle');
     var rHaptic = findRow(list, '#haptics-toggle');
+    var rSound = findRow(list, '#sound-toggle');
     var rField = findRow(list, '#current-field-display');
     var rCurr = findRow(list, '#current-curriculum-display');
     var rGuide = findRow(list, 'button[onclick*="showOnboarding"]');
@@ -67,7 +68,7 @@
     if (rPush) root.appendChild(section('Bildirim', [rPush]).wrap);
     if (rCloud) root.appendChild(section('Yedek', [rCloud]).wrap);
     if (rField || rCurr) root.appendChild(section('Çalışma', [rField, rCurr]).wrap);
-    if (rDark || rHaptic) root.appendChild(section('Görünüm', [rDark, rHaptic]).wrap);
+    if (rDark || rHaptic) root.appendChild(section('Görünüm', [rDark, rHaptic, rSound]).wrap);
 
     // Gelişmiş: varsayılan kapalı, tek dokunuşla açılır
     var advRows = [rGuide, rFile, rStore, rAdv].filter(Boolean);

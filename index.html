@@ -1278,6 +1278,19 @@ if(m.d)b.classList.add('dark-mode');}catch(e){}})();
                         </button>
                     </div>
 
+                    <div class="p-4 flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M18 4H10a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14h-8V6h8v12zM6 8H4v8h2zm14 0h2v8h-2z"/></svg>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-medium text-slate-800">Ses Efektleri</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Doğru ya da yanlış cevapta, zorluk seçince ve kartlar bitince kısa sesler.</p>
+                        </div>
+                        <button id="sound-toggle" onclick="window.__nkSound&&window.__nkSound.toggle()" class="relative w-12 h-7 rounded-full transition-colors bg-teal-600 shrink-0">
+                            <span id="sound-toggle-knob" class="absolute top-0.5 left-0.5 w-6 h-6 bg-white rounded-full shadow-md transition-transform" style="transform: translateX(20px)"></span>
+                        </button>
+                    </div>
+
                     <!-- Alan Bilgisi -->
                     <div class="p-4 flex items-start gap-3">
                         <div class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
