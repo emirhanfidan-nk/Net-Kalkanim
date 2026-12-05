@@ -15,7 +15,7 @@
     var c = ac(); if (!c) return;
     var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
     o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(vol * 2.6, .5), t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
   }
   function play(name, arg) {
@@ -23,7 +23,7 @@
     try {
       if (name === 'ok') { note(659, 0, .14, .16, 'triangle'); note(880, .09, .22, .16, 'triangle'); }
       else if (name === 'bad') { note(247, 0, .2, .14, 'sine'); note(196, .12, .28, .12, 'sine'); }
-      else if (name === 'tap') { note(arg || 660, 0, .09, .12, 'triangle'); }
+      else if (name === 'tap') { note(arg || 660, 0, .14, .14, 'triangle'); note((arg || 660) * 1.5, .05, .12, .08, 'sine'); }
       else if (name === 'done') { [523, 659, 784, 1047].forEach(function (f, i) { note(f, i * .1, .3, .15, 'triangle'); }); }
     } catch (e) {}
   }
@@ -36,11 +36,16 @@
       var r = await oS.apply(this, arguments);
       try {
         var q = currentReviewQueue || [], left = q.filter(function (x) { return !x.userRecallStatus; }).length;
-        play(left === 0 && q.length > 0 && !isCampMode ? 'done' : 'tap', PITCH[st]);
+        if (left === 0 && q.length > 0 && !isCampMode) play('done');
       } catch (e) {}
       return r;
     };
   }
+  var BT = { forgot: 392, partial: 494, remembered: 587, veryeasy: 784 };
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest && e.target.closest('[id^="recall-btn-"]'); if (!b) return;
+    var k = b.id.replace('recall-btn-', ''); play('tap', BT[k] || PITCH[k] || 600);
+  }, true);
   window.__nkSound = {
     play: play, on: on,
     set: function (v) { try { localStorage.setItem('nk_sound', v ? '1' : '0'); } catch (e) {} paint(); if (v) play('ok'); },
