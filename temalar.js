@@ -176,13 +176,9 @@
       R + ' #review-text-val{border-color:color-mix(in srgb,var(--t1) 40%,transparent)!important}' +
       // 4 hatırlama düğmesi ve ilerleme parçaları anlam taşıyor: mavi kalsın
       R + ' #recall-btn-partial{background-image:none!important}' +
-      R + ' #recall-btn-partial:disabled{background-color:#e2e8f0!important;border-color:#cbd5e1!important}' +
-      M('dark') + ' #review-modal #recall-btn-partial:disabled{background-color:#34353f!important;border-color:#34353f!important}' +
-      R + ' #recall-btn-partial:not(:disabled){background-image:none!important;background-color:#f59e0b!important;border-color:#f59e0b!important}' +
+      R + ' #recall-btn-partial:not(:disabled){background-image:none!important;background-color:#f59e0b!important;border-left-color:#f59e0b!important;border-right-color:#f59e0b!important;border-top-color:#f59e0b!important}' +
       R + ' #recall-btn-veryeasy{background-image:none!important}' +
-      R + ' #recall-btn-veryeasy:disabled{background-color:#e2e8f0!important;border-color:#cbd5e1!important}' +
-      M('dark') + ' #review-modal #recall-btn-veryeasy:disabled{background-color:#34353f!important;border-color:#34353f!important}' +
-      R + ' #recall-btn-veryeasy:not(:disabled),' + R + ' #review-progress-bar .bg-sky-500{background-image:none!important;background-color:#0284c7!important;border-color:#0284c7!important}' +
+      R + ' #recall-btn-veryeasy:not(:disabled),' + R + ' #review-progress-bar .bg-sky-500{background-image:none!important;background-color:#0284c7!important;border-left-color:#0284c7!important;border-right-color:#0284c7!important;border-top-color:#0284c7!important}' +
       // Neon: çerçeveye hafif parıltı
       K('neon') + ' #review-modal #review-frame-box{box-shadow:0 0 0 1px color-mix(in srgb,var(--t1) 35%,transparent),0 0 26px -10px var(--tglow)!important}' +
       // Koyu temalarda yeşil kutu daha açık ve okunur
