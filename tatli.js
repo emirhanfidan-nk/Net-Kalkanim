@@ -18,7 +18,7 @@
     // seçili segment/sekme düğmeleri hafif yükselsin
     '.tab-content .bg-white.shadow-sm,.tab-content .bg-white.shadow{box-shadow:0 1px 2px rgba(15,23,42,.08),0 4px 10px -4px rgba(15,23,42,.18)!important}' +
     // yazı alanları ve seçiciler odaklanınca nazik parlama
-    'input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{box-shadow:0 0 0 3px rgba(13,148,136,.18);transition:box-shadow .2s}' +
+    'input:not([type=checkbox]):not([type=radio]):focus,textarea:focus,select:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--t1,#0d9488) 24%,transparent);transition:box-shadow .2s}' +
     '@media (prefers-reduced-motion:reduce){.tab-content.active{animation:none}button:active{scale:1!important}}';
   var st = document.createElement('style'); st.id = 'nk-tatli'; st.textContent = css; document.head.appendChild(st);
 })();

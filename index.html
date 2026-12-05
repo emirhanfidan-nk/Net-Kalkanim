@@ -797,6 +797,41 @@
 </head>
 <body class="flex justify-center min-h-screen">
 <script>
+/* Açılış ekranı: sayfa tamamen hazır olana kadar yarım yamalak görünen içeriği örter */
+(function(){try{
+var dark=false,a='#14b8a6',b='#0ea5e9';
+try{var c=JSON.parse(localStorage.getItem('nk_tema_cache')||'null');if(c&&c.map){var id=localStorage.getItem('nk_tema_rnd')==='1'?localStorage.getItem('nk_tema_nxt'):c.id;var m=c.map[id];if(m&&m.d)dark=true;}}catch(e){}
+try{if(localStorage.getItem('nk_dark')==='1')dark=true;}catch(e){}
+var bg=dark?'radial-gradient(circle at 50% 35%,#1b2030,#07080d 70%)':'radial-gradient(circle at 50% 35%,#ffffff,#d9f1f8 75%)';
+var tx=dark?'#e8edf7':'#0f2d3d';
+var st=document.createElement('style');
+st.textContent='#nk-splash{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:'+bg+';color:'+tx+';font-family:system-ui,-apple-system,Segoe UI,sans-serif;transition:opacity .45s ease,transform .45s ease}'
++'#nk-splash.out{opacity:0;transform:scale(1.04);pointer-events:none}'
++'#nk-splash img{width:92px;height:92px;border-radius:24px;box-shadow:0 14px 34px -10px rgba(14,165,233,.55);animation:nkSpIn .7s cubic-bezier(.34,1.56,.64,1) both,nkSpFloat 2.4s ease-in-out .7s infinite}'
++'#nk-splash b{font-size:22px;font-weight:800;letter-spacing:-.4px;animation:nkSpUp .6s .15s ease both}'
++'#nk-splash i{display:flex;gap:7px;animation:nkSpUp .6s .3s ease both}'
++'#nk-splash i span{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,'+a+','+b+');animation:nkSpDot 1s ease-in-out infinite}'
++'#nk-splash i span:nth-child(2){animation-delay:.15s}#nk-splash i span:nth-child(3){animation-delay:.3s}'
++'@keyframes nkSpIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}'
++'@keyframes nkSpFloat{50%{transform:translateY(-6px)}}'
++'@keyframes nkSpUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}'
++'@keyframes nkSpDot{0%,100%{transform:scale(.6);opacity:.4}50%{transform:scale(1.15);opacity:1}}';
+document.head.appendChild(st);
+var d=document.createElement('div');d.id='nk-splash';d.innerHTML='<img src="logo.png" alt=""><b>Net Kalkanım</b><i><span></span><span></span><span></span></i>';
+document.body.insertBefore(d,document.body.firstChild);
+var t0=Date.now(),gone=false;
+function out(){if(gone)return;gone=true;d.classList.add('out');setTimeout(function(){try{d.remove();}catch(e){}},520);}
+window.__nkSplashOut=out;
+setTimeout(out,7000);
+(function poll(){
+ var ready=document.readyState==='complete'&&window.__nkSound&&window.__nkCoach&&getComputedStyle(document.body).display==='flex';
+ if(ready&&document.fonts&&document.fonts.status==='loading')ready=false;
+ if((ready&&Date.now()-t0>900)||Date.now()-t0>5500){setTimeout(out,120);return;}
+ setTimeout(poll,90);
+})();
+}catch(e){}})();
+</script>
+<script>
 /* Tema önbelleği: modüller yüklenmeden ilk çizimde son seçilen tema hazır olsun (renk sıçraması olmasın) */
 (function(){try{var c=JSON.parse(localStorage.getItem('nk_tema_cache')||'null');if(!c||!c.css||!c.map)return;
 var rnd=localStorage.getItem('nk_tema_rnd')==='1',id=c.id;if(rnd){id=localStorage.getItem('nk_tema_nxt');}
