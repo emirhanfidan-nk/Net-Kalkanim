@@ -5899,15 +5899,12 @@ function updateRecallButtons(status) {
             btn.style.opacity = '1';
             btn.style.cursor = 'pointer';
         } else {
+            // Basılmayan butonlar kendi renginde, soluk ve tıklanamaz kalır; basılan parlak kalır.
             btn.disabled = true;
-            // Bu renkler inline stil olduğu için CSS'teki .dark-mode kuralları
-            // bunları geçersiz kılamıyor — karanlık modda açık gri kutu olarak kalıp
-            // sırıtmasınlar diye modu burada elle kontrol ediyoruz.
-            const dark = document.body.classList.contains('dark-mode');
-            btn.style.backgroundColor = dark ? '#34353f' : '#e2e8f0';
-            btn.style.borderColor = dark ? '#34353f' : '#cbd5e1';
-            btn.style.color = dark ? '#93949f' : '#94a3b8';
-            btn.style.opacity = '0.7';
+            btn.style.backgroundColor = color;
+            btn.style.borderColor = color;
+            btn.style.color = 'white';
+            btn.style.opacity = '0.3';
             btn.style.cursor = 'not-allowed';
         }
     }

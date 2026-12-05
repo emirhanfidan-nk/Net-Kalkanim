@@ -18,10 +18,21 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.min(vol * 2.6, .5), t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
   }
+  function whoosh() {
+    var c = ac(); if (!c) return;
+    var len = Math.floor(c.sampleRate * .32), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin(Math.PI * i / len);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4;
+    var t = c.currentTime; f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(3200, t + .28);
+    var g = c.createGain(); g.gain.setValueAtTime(.7, t); g.gain.exponentialRampToValueAtTime(.001, t + .32);
+    src.connect(f); f.connect(g); g.connect(c.destination); src.start(t);
+  }
   function play(name, arg) {
     if (!on()) return;
     try {
-      if (name === 'ok') { note(659, 0, .14, .16, 'triangle'); note(880, .09, .22, .16, 'triangle'); }
+      if (name === 'whoosh') whoosh();
+      else if (name === 'ok') { note(659, 0, .14, .16, 'triangle'); note(880, .09, .22, .16, 'triangle'); }
       else if (name === 'bad') { note(247, 0, .2, .14, 'sine'); note(196, .12, .28, .12, 'sine'); }
       else if (name === 'tap') { note(arg || 660, 0, .14, .14, 'triangle'); note((arg || 660) * 1.5, .05, .12, .08, 'sine'); }
       else if (name === 'done') { [523, 659, 784, 1047].forEach(function (f, i) { note(f, i * .1, .3, .15, 'triangle'); }); }
@@ -29,6 +40,8 @@
   }
   var oF = window.flashAnswerFeedback;
   if (typeof oF === 'function') window.flashAnswerFeedback = function (ok) { play(ok ? 'ok' : 'bad'); return oF.apply(this, arguments); };
+  var oT = window.toggleReviewNote;
+  if (typeof oT === 'function') window.toggleReviewNote = function () { play('whoosh'); return oT.apply(this, arguments); };
   var PITCH = { forgot: 392, partial: 494, remembered: 587, veryeasy: 784 };
   var oS = window.submitRecallStatus;
   if (typeof oS === 'function') {
