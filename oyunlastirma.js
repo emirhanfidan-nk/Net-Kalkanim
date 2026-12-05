@@ -18,7 +18,7 @@
   var ADD_CAP = 8;        // günde en fazla bu kadar ekleme XP verir (kötüye kullanım olmasın)
 
   var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var FLAME_D = 'M12.5 2.5c1.2 3-2.3 4.4-2.3 7.6a2.8 2.8 0 005.6 0c0-1-.4-1.9-1-2.8 2 1.1 3.2 3.3 3.2 5.6a5.5 5.5 0 11-11 0c0-4.6 3.5-6.7 5.5-10.4z';
+  var FLAME_D = 'M12.4 1.6c.9 3.4-1.6 5-3.4 7.5C7.2 11.5 5.7 13.4 5.7 15.9c0 3.6 2.8 6.3 6.3 6.3s6.3-2.7 6.3-6.3c0-2.4-1-4.2-2.1-5.6-.2 1.4-.8 2.3-1.8 2.8.7-3.9-.4-8.3-2-11.5z';
   var BOLT_D = 'M13 2 4 14h6l-1 8 9-12h-6z';
   var SHIELD_D = 'M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z';
   var STAR_D = 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z';
@@ -176,10 +176,12 @@
   function flameSVG(size, grayFill) {
     var id = 'nkg' + (++uid);
     return '<svg class="nk-o-flame" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" aria-hidden="true">' +
-      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fcd34d"/><stop offset=".5" stop-color="#fb923c"/><stop offset="1" stop-color="#ef4444"/></linearGradient></defs>' +
+      '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fb923c"/><stop offset=".55" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient>' +
+      '<linearGradient id="' + id + 'm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde047"/><stop offset="1" stop-color="#fb923c"/></linearGradient></defs>' +
       '<path d="' + FLAME_D + '" fill="' + (grayFill || 'rgba(255,255,255,.38)') + '"/>' +
       '<path class="nk-o-fire" d="' + FLAME_D + '" fill="url(#' + id + ')"/>' +
-      '<path class="nk-o-core" d="' + FLAME_D + '" fill="#fef08a" transform="translate(12.5 21) scale(.5) translate(-12.5 -21)"/>' +
+      '<path class="nk-o-fire" d="' + FLAME_D + '" fill="url(#' + id + 'm)" transform="translate(12 22) scale(.68) translate(-12 -22)"/>' +
+      '<path class="nk-o-core" d="' + FLAME_D + '" fill="#fffbeb" transform="translate(12 22) scale(.36) translate(-12 -22)"/>' +
       '</svg>';
   }
 
