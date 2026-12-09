@@ -126,6 +126,12 @@
     '#nkf-down{position:absolute;right:16px;bottom:90px;width:50px;height:50px;border-radius:50%;background:#0d9488;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:5}#nkf-down.on{display:flex}' +
     '#nkf-pick{position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#nkf-pick.on{display:flex}' +
     '#nkf-pick .card{display:block;background:transparent;border:1.5px solid rgba(128,128,128,.35);border-radius:16px;padding:15px;margin-top:8px;font-size:16px;min-height:54px}#nkf-pick button.b{background:#0d9488;color:#fff;font-weight:800;font-size:15px;padding:13px 16px;border-radius:14px;min-height:48px}#nkf-pick .nkf-re{font-size:34px;padding:6px 8px}' +
+    '#nkf-pick .nkf-ac{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-weight:700;font-size:15.5px;min-height:54px;padding:10px 14px;margin-top:8px;border:0;border-radius:16px;background:rgba(128,128,128,.12);transition:scale .14s,background .2s}' +
+    '#nkf-pick .nkf-ac:active{scale:.97}#nkf-pick .nkf-ac .ic{flex:none;width:34px;height:34px;border-radius:11px;background:rgba(13,148,136,.16);color:#0d9488;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900}#nkf-pick .nkf-ac .ic svg{width:19px;height:19px}' +
+    '#nkf-pick .nkf-ac.pri{background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18),0 10px 18px -8px rgba(13,148,136,.6)}#nkf-pick .nkf-ac.pri .ic{background:rgba(255,255,255,.22);color:#fff}' +
+    '#nkf-pick .rxbar{display:flex;justify-content:space-around;margin-bottom:6px;padding:6px 4px;border-radius:20px;background:rgba(128,128,128,.12)}#nkf-pick .grab{width:42px;height:5px;border-radius:3px;background:rgba(128,128,128,.4);margin:-6px auto 12px}' +
+    '@keyframes nkflash{0%,100%{background:transparent}30%{background:rgba(13,148,136,.28)}}.nkfx .nkhl{animation:nkflash 1.1s ease;border-radius:14px}.nkfx .nkq{cursor:pointer}' +
+    '.nkfx .me{background:linear-gradient(135deg,#0d9488,#0e7490);border-bottom-right-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.14)}.nkfx .ot{border-bottom-left-radius:6px;box-shadow:0 1px 2px rgba(0,0,0,.08)}' +
     '#nkf-pick>div{background:#fff;color:#0f172a;width:100%;max-width:560px;border-radius:24px 24px 0 0;padding:18px;max-height:78vh;overflow:auto}body.dark-mode #nkf-pick>div{background:#14141f;color:#eef0ff}' +
     '#library-list div.flex.items-center.shrink-0>button{min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px}#library-list div.flex.items-center.shrink-0>button svg{width:22px;height:22px}#library-list .nkf-send{background:rgba(13,148,136,.12)}';
   function build() {
@@ -148,6 +154,7 @@
       var rx = t.closest('.rx'); if (rx) { e.stopPropagation(); var p = rx.dataset.re.split('|'); react(p[0], p[1]); return; }
       if (t.tagName === 'IMG' && t.dataset.sh) { e.stopPropagation(); shareMenu(t.dataset.sh); return; }
       if (t.tagName === 'IMG' && (t.classList.contains('chim') || t.classList.contains('qi'))) { e.stopPropagation(); openViewer(t.src); return; }
+      var qq = t.closest('.nkq'); if (qq) { e.stopPropagation(); var tg = document.querySelector('#nkf-in [data-mid="' + qq.dataset.q + '"]') || document.querySelector('#nkf-in [data-s="' + qq.dataset.q + '"]'); if (tg) { var hb = tg.classList.contains('shcard') ? tg.parentNode : tg; hb.scrollIntoView({ block: 'center', behavior: 'smooth' }); hb.classList.remove('nkhl'); void hb.offsetWidth; hb.classList.add('nkhl'); setTimeout(function () { hb.classList.remove('nkhl'); }, 1200); } else toast('Mesaj bulunamadı'); return; }
       var row = t.closest('[data-mid]'); if (row && !t.closest('.rx')) { e.stopPropagation(); msgMenu(row.dataset.mid); }
     };
     d.querySelector('#nkf-in').addEventListener('click', onClick, true);
@@ -361,13 +368,14 @@
         return '<div style="display:flex;justify-content:' + (inc ? 'flex-start' : 'flex-end') + ';margin:8px 0"><div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;width:82%;max-width:340px;margin:0;padding:10px 12px;border:0;border-radius:18px;border-' + (inc ? 'bottom-left' : 'bottom-right') + '-radius:6px;background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(99,102,241,.14));box-shadow:0 1px 3px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;width:30px;height:30px;border-radius:10px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">' + I(isQ ? 'question' : 'note') + '</span><div style="min-width:0;flex:1"><div style="font-weight:800;font-size:13px">' + (isQ ? 'Soru' : 'Not') + ' · ' + (inc ? esc(x.sender) : 'Sen') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(d.course) + ' › ' + esc(d.topic) + '</div></div></div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:120px;margin-top:8px;border-radius:12px">' : '') + '<div style="font-size:12.5px;opacity:.9;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + sharePreview(x) + '</div>' + (inc && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px;width:100%">Arşivime ekle</button>' : (inc ? '<div class="sub" style="color:#0d9488;margin-top:6px">✓ Arşivine eklendi</div>' : '')) + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:#0d9488"><span>' + (nr ? nr + ' yanıt · ' : '') + 'Aç ›</span><span style="opacity:.6;font-weight:600">' + hhmm(x.created_at || Date.now()) + '</span></div></div></div>';
       }
       var q = m.reply_to ? findMsg(m.reply_to) : null;
-      var quote = m.reply_to ? '<div style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
+      var quote = m.reply_to ? '<div class="nkq" data-q="' + m.reply_to + '" style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
       return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who || same ? '' : '<span class="sub" style="margin-left:6px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
     })();
   }
   async function react(mid, emoji) {
     try { await rpc('nk_react', { p_code: code(), p_msg: mid, p_emoji: emoji }); await pullInbox(); S.keep = true; render(); } catch (e) { toast('Olmadı', true); }
   }
+  function acBtn(a, ic, label, pri) { return '<button class="nkf-ac' + (pri ? ' pri' : '') + '" data-a="' + a + '"><span class="ic">' + ic + '</span><span>' + label + '</span></button>'; }
   function startReply(id, who, text) {
     S.reply = { id: id, who: who, text: text }; S.keep = true; render();
     setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60);
@@ -423,10 +431,8 @@
   function msgMenu(mid) {
     var m = findMsg(mid); if (!m) return;
     var p = document.getElementById('nkf-pick'), R = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥'];
-    p.innerHTML = '<div><div style="display:flex;justify-content:space-around;margin-bottom:10px">' + R.map(function (e) { return '<button class="nkf-re" data-e="' + e + '" style="font-size:28px;padding:4px 6px">' + e + '</button>'; }).join('') + '</div>' +
-      '<button class="card nkf-ac" data-a="reply" style="width:100%;text-align:left;font-weight:700">↩ Yanıtla</button>' +
-      (m.body ? '<button class="card nkf-ac" data-a="copy" style="width:100%;text-align:left;font-weight:700">⧉ Kopyala</button>' : '') +
-      (m.img ? '<button class="card nkf-ac" data-a="view" style="width:100%;text-align:left;font-weight:700">' + I('search') + ' Fotoğrafı aç</button>' : '') + '</div>';
+    p.innerHTML = '<div><div class="grab"></div><div class="rxbar">' + R.map(function (e) { return '<button class="nkf-re" data-e="' + e + '" style="font-size:28px;padding:4px 6px">' + e + '</button>'; }).join('') + '</div>' +
+      acBtn('reply', '↩', 'Yanıtla') + (m.body ? acBtn('copy', '⧉', 'Kopyala') : '') + (m.img ? acBtn('view', I('search'), 'Fotoğrafı aç') : '') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-re').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); react(mid, b.dataset.e); }; });
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
@@ -441,11 +447,10 @@
   function shareMenu(id) {
     var sh = S.shares[id]; if (!sh) return;
     var p = document.getElementById('nkf-pick');
-    p.innerHTML = '<div><b style="font-size:15px">' + (sh.kind === 'question' ? 'Soru' : 'Not') + '</b>' +
-      (sh.incoming && !sh.added ? '<button class="card nkf-ac" data-a="add" style="width:100%;text-align:left;font-weight:800;margin-top:10px;border-color:#0d9488">' + I('plus') + ' Arşivime ekle</button>' : '') +
-      (S.view && (S.view.t === 'dm' || S.view.t === 'group') ? '<button class="card nkf-ac" data-a="reply" style="width:100%;text-align:left;font-weight:800;margin-top:8px">↩ Yanıtla</button>' : '') +
-      '<button class="card nkf-ac" data-a="view" style="width:100%;text-align:left;font-weight:700;margin-top:8px">' + I('search') + ' Büyüt (çevir, kalem)</button>' +
-      '<button class="card nkf-ac" data-a="open" style="width:100%;text-align:left;font-weight:700;margin-top:8px">' + I('chat') + ' Yanıtlarıyla aç</button></div>';
+    p.innerHTML = '<div><div class="grab"></div><b style="font-size:15px;display:block;margin-bottom:2px">' + (sh.kind === 'question' ? 'Soru' : 'Not') + '</b>' +
+      (sh.incoming && !sh.added ? acBtn('add', I('plus'), 'Arşivime ekle', 1) : '') +
+      (S.view && (S.view.t === 'dm' || S.view.t === 'group') ? acBtn('reply', '↩', 'Yanıtla') : '') +
+      acBtn('view', I('search'), 'Büyüt (çevir, kalem)') + acBtn('open', I('chat'), 'Yanıtlarıyla aç') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
       b.onclick = function () {
