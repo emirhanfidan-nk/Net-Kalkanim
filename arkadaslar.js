@@ -78,6 +78,8 @@
     for (k in S.dms) if (S.dms[k][id]) return S.dms[k][id];
     for (k in S.gmsgs) if (S.gmsgs[k][id]) return S.gmsgs[k][id];
     for (k in S.shares) { a = S.shares[k].msgs || []; for (i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; }
+    var sh = S.shares[id];
+    if (sh) { var dd = sh.data || {}; return { id: id, mine: !sh.incoming, who: sh.sender || 'Arkadaş', body: (sh.kind === 'question' ? 'Soru' : 'Not') + ' · ' + (dd.course || '') + (dd.topic ? ' › ' + dd.topic : ''), share: sh }; }
     return null;
   }
   function dmList(f) { return S.dms[f] ? Object.keys(S.dms[f]).map(function (k) { return S.dms[f][k]; }) : []; }
@@ -149,6 +151,7 @@
       var row = t.closest('[data-mid]'); if (row && !t.closest('.rx')) { e.stopPropagation(); msgMenu(row.dataset.mid); }
     };
     d.querySelector('#nkf-in').addEventListener('click', onClick, true);
+    wireSwipe(d.querySelector('#nkf-in')); wireSwipe(document.getElementById('nkfi'));
     var ti = document.getElementById('nkfi'); if (ti) ti.addEventListener('click', onClick, true);
     d.querySelector('#nkf-back').onclick = function () { if (S.view && S.view.t === 'gset') { S.view = { t: 'group', id: S.view.id }; S.fresh = true; } else if (S.view && S.view.t === 'share' && S.back) { S.view = S.back; S.back = null; S.fresh = true; } else S.view = null; render(); };
     p.onclick = function (e) { if (e.target === p) p.classList.remove('on'); };
@@ -365,6 +368,58 @@
   async function react(mid, emoji) {
     try { await rpc('nk_react', { p_code: code(), p_msg: mid, p_emoji: emoji }); await pullInbox(); S.keep = true; render(); } catch (e) { toast('Olmadı', true); }
   }
+  function startReply(id, who, text) {
+    S.reply = { id: id, who: who, text: text }; S.keep = true; render();
+    setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60);
+  }
+  function replyFromRow(el) {
+    if (el.dataset.mid) { var m = findMsg(el.dataset.mid); if (!m) return false; startReply(m.id, m.mine ? 'Sen' : (m.who || 'Arkadaş'), (m.img ? '' + I('camera') + ' ' : '') + String(m.body || 'Fotoğraf').slice(0, 60)); return true; }
+    var sid = el.dataset.s, sh = sid && S.shares[sid]; if (!sh) return false;
+    startReply(sid, sh.incoming ? (sh.sender || 'Arkadaş') : 'Sen', (sh.kind === 'question' ? 'Soru' : 'Not') + ' · ' + ((sh.data || {}).course || ''));
+    return true;
+  }
+  // WhatsApp gibi: mesajı yana kaydır, bırakınca yanıtla
+  function wireSwipe(root) {
+    if (!root || root.__nkSw) return; root.__nkSw = 1;
+    var st = null, swiped = false;
+    root.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) { st = null; return; }
+      var t = e.target; if (!t || !t.closest || t.closest('.rx,button,input,textarea')) { st = null; return; }
+      var row = t.closest('[data-mid],.shcard'); if (!row) { st = null; return; }
+      var mv = row.classList.contains('shcard') ? row.parentNode : row;
+      st = { x: e.touches[0].clientX, y: e.touches[0].clientY, row: row, mv: mv, lock: 0, dx: 0 };
+    }, { passive: true });
+    root.addEventListener('touchmove', function (e) {
+      if (!st) return;
+      var dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+      if (!st.lock) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { st = null; return; }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.4) { st.lock = 1; st.mv.style.transition = 'none'; } else return;
+      }
+      e.preventDefault();
+      st.dx = Math.max(-90, Math.min(90, dx * .6));
+      st.mv.style.transform = 'translateX(' + st.dx + 'px)';
+      if (!st.ic) {
+        st.ic = document.createElement('div');
+        st.ic.style.cssText = 'position:absolute;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;background:rgba(13,148,136,.9);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:900;opacity:0;pointer-events:none;transition:opacity .12s';
+        st.ic.textContent = '↩'; st.mv.style.position = 'relative'; st.mv.appendChild(st.ic);
+      }
+      var on = Math.abs(st.dx) >= 52;
+      st.ic.style[st.dx > 0 ? 'left' : 'right'] = '-40px'; st.ic.style[st.dx > 0 ? 'right' : 'left'] = 'auto';
+      st.ic.style.opacity = Math.min(1, Math.abs(st.dx) / 52); st.ic.style.transform = 'scale(' + (on ? 1.15 : .85) + ')';
+      if (on && !st.fired) { st.fired = 1; try { navigator.vibrate && navigator.vibrate(12); } catch (x) {} } else if (!on) st.fired = 0;
+    }, { passive: false });
+    var end = function () {
+      if (!st) return; var s0 = st; st = null;
+      if (!s0.lock) return;
+      swiped = true; setTimeout(function () { swiped = false; }, 350);
+      s0.mv.style.transition = 'transform .22s cubic-bezier(.2,.9,.3,1)'; s0.mv.style.transform = '';
+      setTimeout(function () { try { if (s0.ic) s0.ic.remove(); s0.mv.style.position = ''; s0.mv.style.transition = ''; } catch (x) {} }, 260);
+      if (Math.abs(s0.dx) >= 52) replyFromRow(s0.row);
+    };
+    root.addEventListener('touchend', end); root.addEventListener('touchcancel', end);
+    root.addEventListener('click', function (e) { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
   function msgMenu(mid) {
     var m = findMsg(mid); if (!m) return;
     var p = document.getElementById('nkf-pick'), R = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥'];
@@ -388,6 +443,7 @@
     var p = document.getElementById('nkf-pick');
     p.innerHTML = '<div><b style="font-size:15px">' + (sh.kind === 'question' ? 'Soru' : 'Not') + '</b>' +
       (sh.incoming && !sh.added ? '<button class="card nkf-ac" data-a="add" style="width:100%;text-align:left;font-weight:800;margin-top:10px;border-color:#0d9488">' + I('plus') + ' Arşivime ekle</button>' : '') +
+      (S.view && (S.view.t === 'dm' || S.view.t === 'group') ? '<button class="card nkf-ac" data-a="reply" style="width:100%;text-align:left;font-weight:800;margin-top:8px">↩ Yanıtla</button>' : '') +
       '<button class="card nkf-ac" data-a="view" style="width:100%;text-align:left;font-weight:700;margin-top:8px">' + I('search') + ' Büyüt (çevir, kalem)</button>' +
       '<button class="card nkf-ac" data-a="open" style="width:100%;text-align:left;font-weight:700;margin-top:8px">' + I('chat') + ' Yanıtlarıyla aç</button></div>';
     p.classList.add('on');
@@ -395,6 +451,7 @@
       b.onclick = function () {
         p.classList.remove('on');
         if (b.dataset.a === 'add') addToArchive(sh);
+        else if (b.dataset.a === 'reply') replyFromRow({ dataset: { s: id } });
         else if (b.dataset.a === 'view') openViewer((sh.data || {}).img);
         else { S.back = S.view; S.view = { t: 'share', id: id }; render(); }
       };
