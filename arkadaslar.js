@@ -18,7 +18,7 @@
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.json();
   }
-  var S = { admin: null, me: null, friends: [], groups: [], shares: {}, gmsgs: {}, dms: {}, greads: {}, since: null, tab: 'sohbet', view: null, seen: {}, pend: null, back: null, gRead: {}, dmRead: {}, reacts: {}, reply: null, rsig: '' };
+  var S = { outbox: [], admin: null, me: null, friends: [], groups: [], shares: {}, gmsgs: {}, dms: {}, greads: {}, since: null, tab: 'sohbet', view: null, seen: {}, pend: null, back: null, gRead: {}, dmRead: {}, reacts: {}, reply: null, rsig: '' };
   try { S.seen = JSON.parse(localStorage.getItem('nk_fr_seen') || '{}') || {}; } catch (e) {}
   function saveSeen() { try { localStorage.setItem('nk_fr_seen', JSON.stringify(S.seen)); } catch (e) {} }
   function myName() { try { var q = localStorage.getItem('nk_fr_name'); if (q && q !== 'Öğrenci') return q; } catch (e) {} try { var p = JSON.parse(localStorage.getItem('nk_profile') || 'null'); if (p && p.name) return p.name; } catch (e) {} return 'Öğrenci'; }
@@ -524,15 +524,15 @@
         tmp = document.createElement('div');
         tmp.className = 'nkpop'; tmp.style.cssText = 'display:flex;flex-direction:column;align-items:flex-end;opacity:.7';
         tmp.innerHTML = '<div class="bub me">' + (im ? '<img class="chim" src="' + im + '">' : '') + (v ? fmt(v) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(Date.now()) + '<span style="font-size:11px;margin-left:3px">🕓</span></span></div>';
-        inn.appendChild(tmp);
+        inn.appendChild(tmp); S.outbox.push({ el: tmp, key: JSON.stringify(S.view) });
         var bd = document.getElementById('nkf-body'); if (bd) bd.scrollTop = bd.scrollHeight;
       }
       var pr = document.getElementById('nkf-pend'); if (pr) { pr.style.display = 'none'; pr.innerHTML = ''; }
       try { inp.focus(); } catch (e) {}
       chain = chain.then(async function () {
-        try { await onSend(v, im, rp ? rp.id : null); await pullInbox(); }
+        try { await onSend(v, im, rp ? rp.id : null); await pullInbox(); drop(tmp); }
         catch (e) {
-          if (tmp && tmp.parentNode) tmp.parentNode.removeChild(tmp);
+          drop(tmp); if (tmp && tmp.parentNode) tmp.parentNode.removeChild(tmp);
           toast('Gönderilemedi', true);
           if (!inp.value) inp.value = v;
           if (im && !S.pend) S.pend = im; if (rp && !S.reply) S.reply = rp;
@@ -547,6 +547,16 @@
     document.getElementById('nkf-send').onclick = go;
     inp.onkeydown = function (e) { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); go(); } };
   }
+  function drop(el) { S.outbox = S.outbox.filter(function (o) { return o.el !== el; }); }
+  // Bir mesajın gönderimi bitip ekran yenilenince, gönderimi süren diğer baloncuklar kaybolmasın
+  function restoreOutbox() {
+    if (!S.outbox.length) return;
+    var inn = document.getElementById('nkf-in'); if (!inn || !S.view) return;
+    var key = JSON.stringify(S.view);
+    S.outbox.forEach(function (o) { if (o.key === key && !inn.contains(o.el)) { o.el.classList.remove('nkpop'); inn.appendChild(o.el); } });
+    var bd = document.getElementById('nkf-body'); if (bd && S.outbox.length) bd.scrollTop = bd.scrollHeight;
+  }
+  var render0 = render; render = function (l) { var r = render0(l); try { restoreOutbox(); } catch (e) {} return r; };
   function scrollEnd() { if (S.fresh) { S.fresh = false; var b = document.getElementById('nkf-body'); if (b) setTimeout(function () { b.scrollTop = b.scrollHeight; }, 30); } }
   function wireInn(inn) {
     inn.querySelectorAll('[data-s]').forEach(function (c) { c.onclick = function () { S.back = S.view; S.view = { t: 'share', id: c.dataset.s }; render(); }; });
