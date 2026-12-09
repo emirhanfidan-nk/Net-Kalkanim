@@ -771,22 +771,22 @@
     else { p.note = it.note || ''; p.note_back = it.note_back || ''; p.img = await du(it.img); p.note_back_img = await du(it.note_back_img); }
     return p;
   }
-  async function doSend(type, id, t) {
+  async function doSend(type, id, t, custom) {
     toast('Gönderiliyor...');
     try {
-      var pl = await payloadOf(type, id); if (!pl) return toast('Bulunamadı', true);
+      var pl = custom || await payloadOf(type, id); if (!pl) return toast('Bulunamadı', true);
       var r = t.g ? await rpc('nk_share_send_group', { p_code: code(), p_group: t.g, p_kind: type, p_data: pl }) : await rpc('nk_share_send', { p_code: code(), p_fcode: t.f, p_kind: type, p_data: pl });
       if (r.ok) { toast('Gönderildi ✓'); try { await pullInbox(); S.fresh = true; var d = document.getElementById('nkf'); if (d && d.classList.contains('on')) render(); } catch (e) {} } else toast(r.err || 'Olmadı', true);
     } catch (e) { toast('Gönderilemedi', true); }
   }
-  async function sendItem(type, id) {
+  async function sendItem(type, id, custom) {
     build();
     try { await ensureMe(); await refreshLists(); } catch (e) { return toast('İnternet gerekli', true); }
     var p = document.getElementById('nkf-pick');
     if (!S.friends.length && !S.groups.length) { p.innerHTML = '<div><b>Önce arkadaş ekle</b><p class="sub" style="margin:8px 0">Arkadaşlar ekranından arkadaş kodunla birini ekle.</p><button class="b" id="nkf-go">Arkadaşlar\'ı aç</button></div>'; p.classList.add('on'); document.getElementById('nkf-go').onclick = function () { p.classList.remove('on'); switchTab('arkadas'); }; return; }
     p.innerHTML = '<div><b style="font-size:15px">Kime gönderelim?</b>' + S.groups.map(function (g) { return '<button class="card nkf-t" data-g="' + g.id + '" style="width:100%;text-align:left;margin-top:8px;font-weight:700">' + I('users') + ' ' + esc(g.name) + '</button>'; }).join('') + S.friends.map(function (f) { return '<button class="card nkf-t" data-f="' + esc(f.fcode) + '" style="width:100%;text-align:left;margin-top:8px;font-weight:700">' + I('user') + ' ' + esc(f.name) + '</button>'; }).join('') + '</div>';
     p.classList.add('on');
-    p.querySelectorAll('.nkf-t').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); doSend(type, id, b.dataset.g ? { g: b.dataset.g } : { f: b.dataset.f }); }; });
+    p.querySelectorAll('.nkf-t').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); doSend(type, id, b.dataset.g ? { g: b.dataset.g } : { f: b.dataset.f }, custom); }; });
   }
   function pickItem(target) {
     var p = document.getElementById('nkf-pick'), rows = [];
@@ -826,6 +826,6 @@
     var chkAdmin = function () { if (S.admin != null || !code()) return; rpc('nk_admin_stats', { p_code: code() }).then(function (ar) { S.admin = ar && ar.ok ? ar : false; }).catch(function () {}); };
     setTimeout(chkAdmin, 5000); setTimeout(chkAdmin, 25000);
   }
-  window.__nkFr = { open: function () { switchTab('arkadas'); }, onTab: onTab, sendItem: sendItem };
+  window.__nkFr = { open: function () { switchTab('arkadas'); }, onTab: onTab, sendItem: sendItem, sendFormula: function (pl) { return sendItem('note', 0, pl); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -626,6 +626,13 @@
       var addB = el('button', 'display:block;width:100%;margin-top:12px;padding:10px;border-radius:12px;border:1px solid var(--t1,#0d9488);background:transparent;color:var(--ta,#0f766e);font-size:12px;font-weight:800', '+ Tekrara ekle');
       addB.onclick = function () { var ps = pieces(x); if (ps.length === 1) addCards(x, ps); else openPick(x); };
       card.appendChild(addB);
+      var sendB = el('button', 'display:block;width:100%;margin-top:8px;padding:10px;border-radius:12px;border:0;background:var(--nk-soft,rgba(13,148,136,.12));color:var(--ta,#0f766e);font-size:12px;font-weight:800', 'Arkadaşa / gruba gönder');
+      sendB.onclick = function () {
+        if (!window.__nkFr || !window.__nkFr.sendFormula) return toast('Sohbet hazır değil', true);
+        var ps = pieces(x), pl = { course: x.ders, topic: DERS_TOPIC, note: ps.length === 1 ? ps[0].front : x.baslik + ' formülleri', note_back: ps.length === 1 ? ps[0].back : String(x.formul || ''), img: null, note_back_img: null };
+        window.__nkFr.sendFormula(pl);
+      };
+      card.appendChild(sendB);
       if (x.mine) {
         var row = el('div', 'display:flex;gap:14px;margin-top:10px');
         var ed = el('button', 'border:0;background:transparent;font-size:11px;font-weight:700;color:var(--ta,#0d9488);padding:0', 'Düzenle');
@@ -681,7 +688,7 @@
       var course = x.ders, tkey = course + '::' + DERS_TOPIC;
       if (!appState.categories[course]) appState.categories[course] = [];
       if (appState.categories[course].indexOf(DERS_TOPIC) < 0) appState.categories[course].push(DERS_TOPIC);
-      [['selectedCourses', course], ['selectedTopics', tkey], ['archSelectedCourses', course], ['archSelectedTopics', tkey]].forEach(function (a) {
+      [['selectedCourses', course], ['selectedTopics', tkey]].forEach(function (a) {
         if (!Array.isArray(appState[a[0]])) appState[a[0]] = [];
         if (appState[a[0]].indexOf(a[1]) < 0) appState[a[0]].push(a[1]);
       });

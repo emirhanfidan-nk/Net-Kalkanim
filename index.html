@@ -5184,14 +5184,7 @@ if (!topic) {
         appState.questions.push(newQ);
         try { recordActivityToday(); } catch (e) {}
         await saveQuestion(newQ);
-        // Arşiv ders/konu filtresi daraltılmışsa, yeni eklenen soru o filtrenin dışında kalıp
-        // "arşivde görünmüyor" hissi vermesin diye kendi ders/konusunu otomatik filtreye ekliyoruz.
-        if (!appState.archSelectedCourses.includes(course)) {
-            appState.archSelectedCourses.push(course);
-        }
-        if (!appState.archSelectedTopics.includes(course + '::' + topic)) {
-            appState.archSelectedTopics.push(course + '::' + topic);
-        }
+        // Arşiv filtresine dokunmuyoruz: kullanıcının seçtiği filtre yeni kayıtla değişmesin.
         await saveSettings();
         showToast("Soru başarıyla kaydedildi!");
         await checkStorageUsage();
@@ -5241,13 +5234,6 @@ if (!topic) {
         appState.notes.push(newNote);
         try { recordActivityToday(); } catch (e) {}
         await saveNote(newNote);
-        // Aynı nedenle notlar için de aynı koruma uygulanıyor.
-        if (!appState.archSelectedCourses.includes(course)) {
-            appState.archSelectedCourses.push(course);
-        }
-        if (!appState.archSelectedTopics.includes(course + '::' + topic)) {
-            appState.archSelectedTopics.push(course + '::' + topic);
-        }
         await saveSettings();
         showToast("Not başarıyla kaydedildi!");
         await checkStorageUsage();
