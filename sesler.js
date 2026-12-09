@@ -34,6 +34,7 @@
       if (name === 'whoosh') whoosh();
       else if (name === 'ok') { note(659, 0, .14, .16, 'triangle'); note(880, .09, .22, .16, 'triangle'); }
       else if (name === 'bad') { note(247, 0, .2, .14, 'sine'); note(196, .12, .28, .12, 'sine'); }
+      else if (name === 'msg') { note(784, 0, .12, .1, 'sine'); note(1047, .08, .2, .1, 'sine'); }
       else if (name === 'tap') { note(arg || 660, 0, .14, .14, 'triangle'); note((arg || 660) * 1.5, .05, .12, .08, 'sine'); }
       else if (name === 'done') { [523, 659, 784, 1047].forEach(function (f, i) { note(f, i * .1, .3, .15, 'triangle'); }); }
     } catch (e) {}

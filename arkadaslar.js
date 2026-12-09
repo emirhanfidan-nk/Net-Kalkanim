@@ -63,6 +63,8 @@
   async function pullInbox() {
     if (!code()) return;
     var r = await rpc('nk_inbox', { p_code: code(), p_since: S.since });
+    var had = !!S.since; S.inNew = 0;
+    if (had) { S.inNew += (r.gmsgs || []).filter(function (m) { return !m.mine && !(S.gmsgs[m.group_id] || {})[m.id]; }).length + (r.dms || []).filter(function (m) { return !m.mine && !(S.dms[m.peer_fcode] || {})[m.id]; }).length + (r.shares || []).filter(function (x) { return x.incoming && !S.shares[x.id]; }).length; }
     (r.shares || []).forEach(function (s) { S.shares[s.id] = s; });
     (r.gmsgs || []).forEach(function (m) { var a = S.gmsgs[m.group_id] = S.gmsgs[m.group_id] || {}; a[m.id] = m; });
     (r.dms || []).forEach(function (m) { var a = S.dms[m.peer_fcode] = S.dms[m.peer_fcode] || {}; a[m.id] = m; });
@@ -151,11 +153,24 @@
     var onClick = function (e) {
       var t = e.target; if (!t || !t.closest) return;
       var add = t.closest('[data-add]'); if (add) { e.stopPropagation(); var sh = S.shares[add.dataset.add]; if (sh) addToArchive(sh); return; }
-      var rx = t.closest('.rx'); if (rx) { e.stopPropagation(); var p = rx.dataset.re.split('|'); react(p[0], p[1]); return; }
+      var rx = t.closest('.rx'); if (rx) { e.stopPropagation(); var p = rx.dataset.re.split('|'); reactSheet(p[0], p[1]); return; }
       if (t.tagName === 'IMG' && t.dataset.sh) { e.stopPropagation(); shareMenu(t.dataset.sh); return; }
       if (t.tagName === 'IMG' && (t.classList.contains('chim') || t.classList.contains('qi'))) { e.stopPropagation(); openViewer(t.src); return; }
       var qq = t.closest('.nkq'); if (qq) { e.stopPropagation(); var tg = document.querySelector('#nkf-in [data-mid="' + qq.dataset.q + '"]') || document.querySelector('#nkf-in [data-s="' + qq.dataset.q + '"]'); if (tg) { var hb = tg.classList.contains('shcard') ? tg.parentNode : tg; hb.scrollIntoView({ block: 'center', behavior: 'smooth' }); hb.classList.remove('nkhl'); void hb.offsetWidth; hb.classList.add('nkhl'); setTimeout(function () { hb.classList.remove('nkhl'); }, 1200); } else toast('Mesaj bulunamadı'); return; }
-      var row = t.closest('[data-mid]'); if (row && !t.closest('.rx')) { e.stopPropagation(); msgMenu(row.dataset.mid); }
+      var row = t.closest('[data-mid]');
+      if (row && !t.closest('.rx')) {
+        e.stopPropagation();
+        var mid = row.dataset.mid;
+        if (S.tapT && S.tapM === mid) {
+          clearTimeout(S.tapT); S.tapT = null;
+          var mine = (S.reacts[mid] || []).some(function (x) { return x.mine && x.emoji === '❤️'; });
+          var bub = row.querySelector('.bub');
+          if (bub) { var h = document.createElement('div'); h.textContent = '❤️'; h.style.cssText = 'position:absolute;font-size:44px;pointer-events:none;transition:transform .5s ease-out,opacity .5s;transform:scale(.4);opacity:1;z-index:5;margin:-20px 0 0 -22px'; var r0 = bub.getBoundingClientRect(), r1 = row.getBoundingClientRect(); h.style.left = (r0.left - r1.left + r0.width / 2) + 'px'; h.style.top = (r0.top - r1.top + r0.height / 2) + 'px'; row.style.position = 'relative'; row.appendChild(h); requestAnimationFrame(function () { h.style.transform = 'scale(1.3) translateY(-18px)'; h.style.opacity = '0'; }); setTimeout(function () { try { h.remove(); } catch (x) {} }, 600); }
+          if (!mine) react(mid, '❤️');
+          return;
+        }
+        S.tapM = mid; S.tapT = setTimeout(function () { S.tapT = null; msgMenu(mid); }, 260);
+      }
     };
     d.querySelector('#nkf-in').addEventListener('click', onClick, true);
     wireSwipe(d.querySelector('#nkf-in')); wireSwipe(document.getElementById('nkfi'));
@@ -187,7 +202,7 @@
     if (!isActive() || document.hidden) return;
     var typing = document.activeElement && document.activeElement.id === 'nkf-msg' && document.activeElement.value;
     var focusIn = document.activeElement && /^(nkf-gname|nkf-name|nkf-add|nkf-gn|nkf-gedn)$/.test(document.activeElement.id || '');
-    try { var n = await pullInbox(); if (n > 0 && !typing && !focusIn && !(S.view && S.view.t === 'gset') && !(S.tab === 'arkadas' && !S.view) && !(S.tab === 'grup' && !S.view)) render(); else badge(); } catch (e) {}
+    try { var n = await pullInbox(); if (S.inNew > 0 && window.__nkSound) window.__nkSound.play('msg'); if (n > 0 && !typing && !focusIn && !(S.view && S.view.t === 'gset') && !(S.tab === 'arkadas' && !S.view) && !(S.tab === 'grup' && !S.view)) render(); else badge(); } catch (e) {}
   }
 
   function I(n) { return window.__nkIco ? window.__nkIco(n) : ''; }
@@ -374,6 +389,19 @@
   }
   async function react(mid, emoji) {
     try { await rpc('nk_react', { p_code: code(), p_msg: mid, p_emoji: emoji }); await pullInbox(); S.keep = true; render(); } catch (e) { toast('Olmadı', true); }
+  }
+  function reactSheet(mid, emoji) {
+    var a = S.reacts[mid] || [], g = {}, order = [];
+    a.forEach(function (x) { if (!g[x.emoji]) { g[x.emoji] = []; order.push(x.emoji); } g[x.emoji].push(x); });
+    order.sort(function (x, y) { return x === emoji ? -1 : y === emoji ? 1 : 0; });
+    var mine = (g[emoji] || []).some(function (x) { return x.mine; });
+    var p = document.getElementById('nkf-pick');
+    p.innerHTML = '<div><div class="grab"></div>' + order.map(function (e) {
+      return '<div style="margin-top:8px;padding:10px 12px;border-radius:16px;background:rgba(128,128,128,.12)"><div style="display:flex;align-items:center;gap:8px;font-weight:800"><span style="font-size:24px">' + e + '</span><span class="sub">' + g[e].length + ' kişi</span></div>' +
+        '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">' + g[e].map(function (x) { return '<span class="pill" style="font-size:13px;padding:5px 11px">' + (x.mine ? 'Sen' : esc(x.name || 'Arkadaş')) + '</span>'; }).join('') + '</div></div>';
+    }).join('') + '<button class="nkf-ac' + (mine ? '' : ' pri') + '" data-a="tg"><span class="ic">' + emoji + '</span><span>' + (mine ? 'Tepkimi kaldır' : 'Ben de ' + emoji + ' bırak') + '</span></button></div>';
+    p.classList.add('on');
+    p.querySelector('[data-a="tg"]').onclick = function () { p.classList.remove('on'); react(mid, emoji); };
   }
   function acBtn(a, ic, label, pri) { return '<button class="nkf-ac' + (pri ? ' pri' : '') + '" data-a="' + a + '"><span class="ic">' + ic + '</span><span>' + label + '</span></button>'; }
   function startReply(id, who, text) {
