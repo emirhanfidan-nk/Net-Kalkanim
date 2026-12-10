@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var ctx = null;
-  function on() { try { return localStorage.getItem('nk_sound') !== '0'; } catch (e) { return true; } }
+  function on() { try { return localStorage.getItem('nk_sound2') === '1'; } catch (e) { return false; } }
   function ac() {
     try {
       if (!ctx) { var A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); }
@@ -62,7 +62,7 @@
   }, true);
   window.__nkSound = {
     play: play, on: on,
-    set: function (v) { try { localStorage.setItem('nk_sound', v ? '1' : '0'); } catch (e) {} paint(); if (v) play('ok'); },
+    set: function (v) { try { localStorage.setItem('nk_sound2', v ? '1' : '0'); } catch (e) {} paint(); if (v) play('ok'); },
     toggle: function () { window.__nkSound.set(!on()); }
   };
   function paint() {

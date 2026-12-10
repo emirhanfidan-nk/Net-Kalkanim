@@ -4,6 +4,7 @@
   var BTN = 'button[class*="bg-teal-"],button[class*="bg-rose-"],button[class*="bg-emerald-"],button[class*="bg-sky-"],button[class*="bg-indigo-"],button[class*="bg-violet-"],button[class*="bg-gradient-to"]';
   var X = ':not(#review-modal *):not(#home *):not(#nav-add):not(:disabled)';
   var css =
+    '#recall-btn-forgot,#recall-btn-partial,#recall-btn-remembered,#recall-btn-veryeasy{color:#fff!important}' +
     // basınca hafif küçülme (scale ayrı özellik: mevcut transform'larla çakışmaz)
     'button,[role="button"],.tab-btn{transition:scale .14s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background-color .2s,filter .2s}' +
     'button:active:not(:disabled):not(#nav-add):not(#review-modal button),[role="button"]:active{scale:.965}' +
