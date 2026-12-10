@@ -18,7 +18,7 @@
     if (!r.ok) throw new Error(name + ' ' + r.status);
     return r.json();
   }
-  var S = { outbox: [], admin: null, me: null, friends: [], groups: [], shares: {}, gmsgs: {}, dms: {}, greads: {}, since: null, tab: 'sohbet', view: null, seen: {}, pend: null, back: null, gRead: {}, dmRead: {}, reacts: {}, reply: null, rsig: '' };
+  var S = { sRead: {}, sreads: {}, outbox: [], admin: null, me: null, friends: [], groups: [], shares: {}, gmsgs: {}, dms: {}, greads: {}, since: null, tab: 'sohbet', view: null, seen: {}, pend: null, back: null, gRead: {}, dmRead: {}, reacts: {}, reply: null, rsig: '' };
   try { S.seen = JSON.parse(localStorage.getItem('nk_fr_seen') || '{}') || {}; } catch (e) {}
   function saveSeen() { try { localStorage.setItem('nk_fr_seen', JSON.stringify(S.seen)); } catch (e) {} }
   function myName() { try { var q = localStorage.getItem('nk_fr_name'); if (q && q !== 'Öğrenci') return q; } catch (e) {} try { var p = JSON.parse(localStorage.getItem('nk_profile') || 'null'); if (p && p.name) return p.name; } catch (e) {} return 'Öğrenci'; }
@@ -66,6 +66,7 @@
     var had = !!S.since; S.inNew = 0;
     if (had) { S.inNew += (r.gmsgs || []).filter(function (m) { return !m.mine && !(S.gmsgs[m.group_id] || {})[m.id]; }).length + (r.dms || []).filter(function (m) { return !m.mine && !(S.dms[m.peer_fcode] || {})[m.id]; }).length + (r.shares || []).filter(function (x) { return x.incoming && !S.shares[x.id]; }).length; }
     (r.shares || []).forEach(function (s) { S.shares[s.id] = s; });
+    S.sreads = {}; (r.sreads || []).forEach(function (x) { (S.sreads[x.share_id] = S.sreads[x.share_id] || {})[x.name] = x.at; });
     (r.gmsgs || []).forEach(function (m) { var a = S.gmsgs[m.group_id] = S.gmsgs[m.group_id] || {}; a[m.id] = m; });
     (r.dms || []).forEach(function (m) { var a = S.dms[m.peer_fcode] = S.dms[m.peer_fcode] || {}; a[m.id] = m; });
     (r.greads || []).forEach(function (x) { var a = S.greads[x.group_id] = S.greads[x.group_id] || {}; a[x.name] = x.at; });
@@ -128,6 +129,7 @@
     '#nkf-down{position:absolute;right:16px;bottom:90px;width:50px;height:50px;border-radius:50%;background:#0d9488;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:5}#nkf-down.on{display:flex}' +
     '#nkf-pick{position:fixed;inset:0;z-index:160;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}#nkf-pick.on{display:flex}' +
     '#nkf-pick .card{display:block;background:transparent;border:1.5px solid rgba(128,128,128,.35);border-radius:16px;padding:15px;margin-top:8px;font-size:16px;min-height:54px}#nkf-pick button.b{background:#0d9488;color:#fff;font-weight:800;font-size:15px;padding:13px 16px;border-radius:14px;min-height:48px}#nkf-pick .nkf-re{font-size:34px;padding:6px 8px}' +
+    '.nkdet>summary::-webkit-details-marker{display:none}' +
     '#nkf-pick .nkf-ac{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-weight:700;font-size:15.5px;min-height:54px;padding:10px 14px;margin-top:8px;border:0;border-radius:16px;background:rgba(128,128,128,.12);transition:scale .14s,background .2s}' +
     '#nkf-pick .nkf-ac:active{scale:.97}#nkf-pick .nkf-ac .ic{flex:none;width:34px;height:34px;border-radius:11px;background:rgba(13,148,136,.16);color:#0d9488;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:900}#nkf-pick .nkf-ac .ic svg{width:19px;height:19px}' +
     '#nkf-pick .nkf-ac.pri{background:linear-gradient(135deg,#0d9488,#0891b2);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.18),0 10px 18px -8px rgba(13,148,136,.6)}#nkf-pick .nkf-ac.pri .ic{background:rgba(255,255,255,.22);color:#fff}' +
@@ -298,7 +300,9 @@
   }
   function sharePreview(s) {
     var d = s.data || {}; var t = d.text_question || d.note || '';
-    return t ? esc(String(t).slice(0, 90)) : (d.img ? '' + I('camera') + ' Görselli' : '');
+    var h = t ? fmt(String(t).slice(0, 140)) : (d.img ? '' + I('camera') + ' Görselli' : '');
+    if (s.kind !== 'question' && d.note_back) h += '<div style="margin-top:5px;padding:5px 8px;border-radius:9px;background:rgba(13,148,136,.14);font-weight:700">' + fmt(String(d.note_back).slice(0, 160)) + '</div>';
+    return h;
   }
   function tabKutu(inn) {
     var arr = Object.keys(S.shares).map(function (k) { return S.shares[k]; });
@@ -380,10 +384,11 @@
       if (m.share) {
         var x = m.share, d = x.data || {};
         var inc = !!x.incoming, isQ = x.kind === 'question', nr = (x.msgs || []).length;
-        return '<div style="display:flex;justify-content:' + (inc ? 'flex-start' : 'flex-end') + ';margin:8px 0"><div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;width:82%;max-width:340px;margin:0;padding:10px 12px;border:0;border-radius:18px;border-' + (inc ? 'bottom-left' : 'bottom-right') + '-radius:6px;background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(99,102,241,.14));box-shadow:0 1px 3px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;width:30px;height:30px;border-radius:10px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">' + I(isQ ? 'question' : 'note') + '</span><div style="min-width:0;flex:1"><div style="font-weight:800;font-size:13px">' + (isQ ? 'Soru' : 'Not') + ' · ' + (inc ? esc(x.sender) : 'Sen') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(d.course) + ' › ' + esc(d.topic) + '</div></div></div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:120px;margin-top:8px;border-radius:12px">' : '') + '<div style="font-size:12.5px;opacity:.9;margin-top:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + sharePreview(x) + '</div>' + (inc && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px;width:100%">Arşivime ekle</button>' : (inc ? '<div class="sub" style="color:#0d9488;margin-top:6px">✓ Arşivine eklendi</div>' : '')) + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:#0d9488"><span>' + (nr ? nr + ' yanıt · ' : '') + 'Aç ›</span><span style="opacity:.6;font-weight:600">' + hhmm(x.created_at || Date.now()) + '</span></div></div></div>';
+        return '<div style="display:flex;justify-content:' + (inc ? 'flex-start' : 'flex-end') + ';margin:8px 0"><div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;width:82%;max-width:340px;margin:0;padding:10px 12px;border:0;border-radius:18px;border-' + (inc ? 'bottom-left' : 'bottom-right') + '-radius:6px;background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(99,102,241,.14));box-shadow:0 1px 3px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;width:30px;height:30px;border-radius:10px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">' + I(isQ ? 'question' : 'note') + '</span><div style="min-width:0;flex:1"><div style="font-weight:800;font-size:13px">' + (isQ ? 'Soru' : 'Not') + ' · ' + (inc ? esc(x.sender) : 'Sen') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(d.course) + ' › ' + esc(d.topic) + '</div></div></div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:120px;margin-top:8px;border-radius:12px">' : '') + '<div style="font-size:12.5px;opacity:.9;margin-top:6px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">' + sharePreview(x) + '</div>' + (inc && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px;width:100%">Arşivime ekle</button>' : (inc ? '<div class="sub" style="color:#0d9488;margin-top:6px">✓ Arşivine eklendi</div>' : '')) + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:#0d9488"><span>' + (nr ? nr + ' yanıt · ' : '') + 'Aç ›</span><span style="opacity:.6;font-weight:600">' + hhmm(x.created_at || Date.now()) + '</span></div></div></div>';
       }
       var q = m.reply_to ? findMsg(m.reply_to) : null;
-      var quote = m.reply_to ? '<div class="nkq" data-q="' + m.reply_to + '" style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
+      var quote = m.reply_to ? '<div class="nkq" data-q="' + m.reply_to + '" style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q && !q.del ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
+      if (m.del) return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '"><div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="opacity:.55;font-style:italic;font-size:13px;background:rgba(128,128,128,.18);color:inherit;box-shadow:none">Bu mesaj silindi<span style="font-size:9px;margin-left:8px;opacity:.7">' + hhmm(m.at) + '</span></div></div>';
       return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who || same ? '' : '<span class="sub" style="margin-left:6px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
     })();
   }
@@ -457,14 +462,20 @@
     root.addEventListener('click', function (e) { if (swiped) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
   function msgMenu(mid) {
-    var m = findMsg(mid); if (!m) return;
+    var m = findMsg(mid); if (!m || m.del) return;
     var p = document.getElementById('nkf-pick'), R = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥'];
     p.innerHTML = '<div><div class="grab"></div><div class="rxbar">' + R.map(function (e) { return '<button class="nkf-re" data-e="' + e + '" style="font-size:28px;padding:4px 6px">' + e + '</button>'; }).join('') + '</div>' +
-      acBtn('reply', '↩', 'Yanıtla') + (m.body ? acBtn('copy', '⧉', 'Kopyala') : '') + (m.img ? acBtn('view', I('search'), 'Fotoğrafı aç') : '') + '</div>';
+      acBtn('reply', '↩', 'Yanıtla') + (m.body ? acBtn('copy', '⧉', 'Kopyala') : '') + (m.img ? acBtn('view', I('search'), 'Fotoğrafı aç') : '') + (m.mine ? acBtn('del', I('trash'), 'Sil') : '') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-re').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); react(mid, b.dataset.e); }; });
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
       b.onclick = function () {
+        if (b.dataset.a === 'del') {
+          if (!b.dataset.sure) { b.dataset.sure = 1; b.style.background = 'rgba(220,38,38,.18)'; b.style.color = '#dc2626'; b.querySelector('span:last-child').textContent = 'Herkesten silinecek, emin misin?'; return; }
+          p.classList.remove('on');
+          rpc('nk_msg_delete', { p_code: code(), p_msg: mid }).then(function (r) { if (r && r.ok) { m.del = true; m.body = ''; m.img = null; return pullInbox().then(function () { S.keep = true; render(); toast('Mesaj silindi'); }); } toast('Silinemedi', true); }).catch(function () { toast('Silinemedi', true); });
+          return;
+        }
         p.classList.remove('on');
         if (b.dataset.a === 'reply') { S.reply = { id: mid, who: m.mine ? 'Sen' : (m.who || 'Arkadaş'), text: (m.img ? '' + I('camera') + ' ' : '') + String(m.body || 'Fotoğraf').slice(0, 60) }; S.keep = true; render(); setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60); }
         else if (b.dataset.a === 'copy') { try { navigator.clipboard.writeText(m.body); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı', true); } }
@@ -627,17 +638,19 @@
     var d = s.data || {};
     title.textContent = (s.kind === 'question' ? 'Soru' : 'Not') + ' · ' + (s.group_id ? s.peer : (s.incoming ? s.sender : s.peer));
     S.seen[s.id] = (s.msgs || []).length + (s.incoming ? 1 : 0); saveSeen(); badge();
+    var newest = (s.msgs || []).length + ':' + (s.msgs && s.msgs.length ? s.msgs[s.msgs.length - 1].at : ''); if (S.sRead[s.id] !== newest) { S.sRead[s.id] = newest; rpc('nk_share_read', { p_code: code(), p_share: s.id }).catch(function () {}); }
     var h = '<div class="card"><div class="sub">' + esc(d.course) + ' › ' + esc(d.topic) + (s.incoming ? ' · ' + esc(s.sender) : '') + '</div>';
     if (s.incoming) h += '<div style="margin-top:8px">' + (s.added ? '<span class="sub" style="color:#0d9488">✓ Arşivine eklendi</span>' : '<button class="b" id="nkf-addarch">' + I('plus') + ' Arşivime ekle</button> <button class="g" id="nkf-editarch" style="margin-left:8px">' + I('pen') + ' Düzenleyip ekle</button>') + '</div>';
     if (d.text_question) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.text_question) + '</div>';
     if (d.note) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.note) + '</div>';
     if (d.img) h += '<img class="qi" src="' + d.img + '">';
-    if (s.kind === 'question' && d.answer) h += '<details style="margin-top:8px"><summary style="font-weight:700;font-size:13px;cursor:pointer">Doğru cevap</summary><div style="margin-top:4px">' + esc(d.answer) + '</div></details>';
-    if (d.note_text) h += '<details style="margin-top:6px"><summary style="font-weight:700;font-size:13px;cursor:pointer">Çözüm notu</summary><div style="margin-top:4px">' + fmt(d.note_text) + '</div></details>';
-    if (d.note_img) h += '<img class="qi" src="' + d.note_img + '">';
-    if (d.note_back) h += '<details style="margin-top:6px"><summary style="font-weight:700;font-size:13px;cursor:pointer">Arka yüz</summary><div style="margin-top:4px">' + fmt(d.note_back) + '</div></details>';
-    if (d.note_back_img) h += '<img class="qi" src="' + d.note_back_img + '">';
-    h += '</div><div>' + chatHTML(s.msgs || []) + '</div>';
+    var DS = 'display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-weight:800;font-size:13px;padding:9px 12px;border-radius:12px;margin-top:10px;';
+    if (s.kind === 'question' && d.answer) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(13,148,136,.16);color:#0d9488"><span>✓</span>Doğru cevabı göster</summary><div style="margin:6px 4px 0;font-size:16px;font-weight:800">' + fmt(d.answer) + '</div></details>';
+    if (d.note_text || d.note_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(245,158,11,.18);color:#d97706"><span>' + I('note') + '</span>Çözümü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_text ? fmt(d.note_text) : '') + (d.note_img ? '<img class="qi" src="' + d.note_img + '">' : '') + '</div></details>';
+    if (d.note_back || d.note_back_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(99,102,241,.16);color:#6366f1"><span>↻</span>Arka yüzü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_back ? fmt(d.note_back) : '') + (d.note_back_img ? '<img class="qi" src="' + d.note_back_img + '">' : '') + '</div></details>';
+    var smsgs = s.msgs || [], lm = null; smsgs.forEach(function (m) { if (m.mine && !m.del) lm = m; });
+    if (lm) { var sr = S.sreads[s.id] || {}, sn = Object.keys(sr).filter(function (n) { return new Date(sr[n]) >= new Date(lm.at); }); smsgs = smsgs.map(function (m) { if (m !== lm) return m; var c = {}; for (var k in m) c[k] = m[k]; c.seenBy = sn.join(', '); return c; }); }
+    h += '</div><div>' + chatHTML(smsgs) + '</div>';
     inn.innerHTML = h;
     wireInn(inn); inn.querySelectorAll('[data-s]').forEach(function (c) { c.onclick = null; });
     var ab = document.getElementById('nkf-addarch'); if (ab) ab.onclick = function () { addToArchive(s); };
