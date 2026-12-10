@@ -19,7 +19,7 @@
     'selectedCourses', 'selectedTopics', 'archSelectedCourses', 'archSelectedTopics',
     'hasSeenOnboarding', 'activityDays', 'darkMode', 'tema', 'hapticsEnabled', 'curriculum',
     'totalAnswered', 'totalCorrect', 'recallForgot', 'recallPartial', 'recallRemembered',
-    'recallVeryEasy', 'denemeler', 'denemeSilinen', 'formuller', 'oyun'
+    'recallVeryEasy', 'denemeler', 'denemeSilinen', 'formuller', 'oyun', 'defter'
   ];
 
   /* ---------- Kurtarma kodu ---------- */
@@ -448,6 +448,12 @@
       appState.denemeler = mergeDenemeler(appState.denemeler, v);
     } else if (k === 'formuller') {
       appState.formuller = mergeFormuller(appState.formuller, v);
+    } else if (k === 'defter') {
+      var o = appState.defter && typeof appState.defter === 'object' ? appState.defter : {};
+      Object.keys(v && typeof v === 'object' ? v : {}).forEach(function (kk) {
+        if (!o[kk] || (v[kk] && (v[kk].t || 0) > (o[kk].t || 0))) o[kk] = v[kk];
+      });
+      appState.defter = o;
     } else if (k === 'oyun') {
       appState.oyun = mergeOyun(appState.oyun, v);
     }
@@ -465,7 +471,7 @@
       if (SETTINGS_KEYS.indexOf(k) === -1) return;
       if (k === 'authState') {
         if (d.authState === 'full' || !appState.authState || appState.authState === 'none') appState.authState = d.authState;
-      } else if (k === 'activityDays' || k === 'oyun' || k === 'denemeler' || k === 'denemeSilinen' || k === 'formuller' || k === 'hasSeenOnboarding' || COUNTER_KEYS.indexOf(k) >= 0) {
+      } else if (k === 'activityDays' || k === 'oyun' || k === 'denemeler' || k === 'denemeSilinen' || k === 'formuller' || k === 'defter' || k === 'hasSeenOnboarding' || COUNTER_KEYS.indexOf(k) >= 0) {
         mergeKey(k, d[k]);          // ilerleme verisi: her zaman birleştir
       } else if (fresh) {
         appState[k] = d[k];

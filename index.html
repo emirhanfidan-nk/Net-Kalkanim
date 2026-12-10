@@ -2210,6 +2210,7 @@ function saveSettings() {
         recallVeryEasy: appState.recallVeryEasy,
         denemeler: appState.denemeler,
         formuller: appState.formuller,
+        defter: appState.defter,
         denemeSilinen: appState.denemeSilinen,
         oyun: appState.oyun
     };
@@ -2295,6 +2296,7 @@ let appState = {
     recallVeryEasy: 0,
     denemeler: [],
     formuller: [],
+    defter: {},
     denemeSilinen: []
 };
 
@@ -2404,6 +2406,7 @@ window.onload = async function() {
         appState.notes = data.notes || [];
         if (!Array.isArray(appState.denemeler)) appState.denemeler = [];
         if (!Array.isArray(appState.formuller)) appState.formuller = [];
+        if (!appState.defter || typeof appState.defter !== 'object') appState.defter = {};
         if (!Array.isArray(appState.denemeSilinen)) appState.denemeSilinen = [];
         
         // Alan ve kategori düzeltmeleri
