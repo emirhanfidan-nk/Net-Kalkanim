@@ -3028,28 +3028,27 @@ async function submitCode() {
     }
 
     errorMsg.innerText = "Kontrol ediliyor...";
-
-    const keyRef = database.ref("keys/" + code);
-    keyRef.once("value").then(async (snapshot) => {
-        if (snapshot.val() === true) {
-            keyRef.remove().then(async () => {
-                appState.authState = "full";
-                await saveSettings();
-                try {
-                    localStorage.setItem("authorized", "true");
-                } catch (e) {}
-                document.getElementById('btn-code-enter').classList.add('hidden');
-                closeCodeModal();
-                showToast("Tam sürüme geçildi! Artık sınırsız ekleme hakkın var.");
-            }).catch((err) => {
-                errorMsg.innerText = "Şifre silinirken hata: " + err.message;
-            });
+    try {
+        const r = await fetch(window.__nkSbUrl + '/rest/v1/rpc/nk_redeem_code', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: window.__nkSbKey, Authorization: 'Bearer ' + window.__nkSbKey },
+            body: JSON.stringify({ p_key: code })
+        });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if ((await r.json()) === true) {
+            appState.authState = "full";
+            await saveSettings();
+            try { localStorage.setItem("authorized", "true"); } catch (e) {}
+            const cb = document.getElementById('btn-code-enter');
+            if (cb) cb.classList.add('hidden');
+            closeCodeModal();
+            showToast("Tam sürüme geçildi! Artık sınırsız ekleme hakkın var.");
         } else {
             errorMsg.innerText = "Geçersiz veya kullanılmış şifre!";
         }
-    }).catch((error) => {
-        errorMsg.innerText = "Veritabanı hatası: " + error.message;
-    });
+    } catch (error) {
+        errorMsg.innerText = "Bağlantı hatası, internetini kontrol et: " + error.message;
+    }
 }
 
 window.__onbOpened = {};
