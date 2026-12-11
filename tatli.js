@@ -23,3 +23,22 @@
     '@media (prefers-reduced-motion:reduce){.tab-content.active{animation:none}button:active{scale:1!important}}';
   var st = document.createElement('style'); st.id = 'nk-tatli'; st.textContent = css; document.head.appendChild(st);
 })();
+
+/* Tekrar ekranı: ilk kartta "Önceki", son kartta "Sonraki" pasif görünür */
+(function () {
+  function upd() {
+    try {
+      var p = document.getElementById('btn-rev-prev'), n = document.getElementById('btn-rev-next');
+      if (!p || !n || typeof currentReviewQueue === 'undefined') return;
+      var i = currentReviewIndex, L = currentReviewQueue.length;
+      [[p, i <= 0], [n, i >= L - 1]].forEach(function (x) { x[0].style.opacity = x[1] ? '.35' : ''; x[0].style.pointerEvents = x[1] ? 'none' : ''; x[0].setAttribute('aria-disabled', x[1] ? 'true' : 'false'); });
+    } catch (e) {}
+  }
+  var tries = 0, t = setInterval(function () {
+    if (typeof window.renderReviewItem === 'function' && !window.renderReviewItem.__nkw) {
+      var o = window.renderReviewItem;
+      window.renderReviewItem = function () { var r = o.apply(this, arguments); upd(); return r; };
+      window.renderReviewItem.__nkw = 1; clearInterval(t);
+    } else if (++tries > 40) clearInterval(t);
+  }, 500);
+})();
