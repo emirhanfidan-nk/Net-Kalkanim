@@ -6,7 +6,7 @@
   'use strict';
 
   var DERS = [
-    ['AYT MATEMATİK', 'Matematik', ['Temel Kavramlar', 'Sayı Basamakları, Bölme, EBOB-EKOK', 'Basit Eşitsizlikler ve Mutlak Değer', 'Üslü ve Köklü Sayılar', 'Çarpanlara Ayırma', 'Mantık', 'Kümeler ve Kartezyen Çarpım', 'Fonksiyonlar', 'Polinomlar', '2. Dereceden Denklemler', 'Karmaşık Sayılar', '2. Dereceden Eşitsizlikler', 'Parabol', 'Permütasyon, Kombinasyon, Binom', 'Olasılık', 'Trigonometri', 'Logaritma', 'Diziler', 'Limit ve Süreklilik', 'Türev', 'İntegral']],
+    ['AYT MATEMATİK', 'Matematik', ['Temel Kavramlar', 'Sayı Basamakları, Bölme, EBOB-EKOK', 'Basit Eşitsizlikler ve Mutlak Değer', 'Üslü ve Köklü Sayılar', 'Çarpanlara Ayırma', 'Mantık', 'Kümeler ve Kartezyen Çarpım', 'Fonksiyonlar', 'Polinomlar', '2. Dereceden Denklemler', 'Karmaşık Sayılar', '2. Dereceden Eşitsizlikler', 'Parabol', 'Permütasyon, Kombinasyon, Binom', 'Olasılık', 'Trigonometri 1', 'Trigonometri 2', 'Logaritma', 'Diziler', 'Limit ve Süreklilik', 'Türev', 'İntegral']],
     ['AYT GEOMETRİ', 'Geometri', ['Doğruda ve Üçgende Açılar', 'Dik ve Özel Üçgenler', 'İkizkenar ve Eşkenar Üçgen', 'Açıortay ve Kenarortay', 'Eşlik ve Benzerlik', 'Üçgende Alan', 'Açı-Kenar Bağıntıları', 'Çokgenler', 'Dörtgenler', 'Çemberde Açılar', 'Çemberde Uzunluk', 'Dairede Çevre ve Alan', 'Noktanın ve Doğrunun Analitiği', 'Dönüşüm Geometrisi', 'Katı Cisimler', 'Çemberin Analitiği']],
     ['AYT FİZİK', 'Fizik', ['Vektörler', 'Bağıl Hareket', "Newton'un Hareket Yasaları", 'Bir Boyutta Sabit İvmeli Hareket', 'Atışlar', 'İş, Güç ve Enerji', 'İtme ve Momentum', 'Tork ve Denge', 'Kütle ve Ağırlık Merkezi', 'Basit Makineler', 'Elektriksel Kuvvet ve Alan', 'Elektriksel Potansiyel', 'Düzgün Elektrik Alan ve Sığa', 'Manyetizma ve İndüksiyon', 'Alternatif Akım ve Transformatör', 'Çembersel Hareket', 'Dönme ve Açısal Momentum', 'Kütle Çekim ve Kepler', 'Basit Harmonik Hareket', 'Dalga Mekaniği', 'Elektromanyetik Dalgalar', 'Atom Fiziği ve Radyoaktivite', 'Modern Fizik', 'Modern Fiziğin Uygulamaları']],
     ['AYT KİMYA', 'Kimya', ['Modern Atom Teorisi', 'Gazlar', 'Sıvı Çözeltiler', 'Kimyasal Tepkimelerde Enerji', 'Kimyasal Tepkimelerde Hız', 'Kimyasal Tepkimelerde Denge', 'Asit-Baz Dengesi', 'Çözünürlük Dengesi', 'Kimya ve Elektrik', 'Karbon Kimyasına Giriş', 'Hidrokarbonlar', 'Fonksiyonel Gruplar', 'Enerji Kaynakları']],
@@ -26,7 +26,9 @@
   function data() {
     if (typeof appState === 'undefined') return {};
     if (!appState.defter || typeof appState.defter !== 'object' || Array.isArray(appState.defter)) appState.defter = {};
-    return appState.defter;
+    var o = appState.defter, old = 'AYT MATEMATİK|Trigonometri';
+    if (o[old]) { if (!o['AYT MATEMATİK|Trigonometri 1']) o['AYT MATEMATİK|Trigonometri 1'] = o[old]; delete o[old]; }
+    return o;
   }
   function key(d, k) { return DERS[d][0] + '|' + DERS[d][2][k]; }
   function get(d, k) { var v = data()[key(d, k)]; return v && v.c ? v.c : [0, 0, 0]; }

@@ -45,10 +45,12 @@
         if (p.name) d.name = String(p.name).slice(0, 20);
         if (p.icon && (ICONS[p.icon] || p.icon === 'harf')) d.icon = p.icon;
         if (typeof p.grad === 'number' && GRADS[p.grad]) d.grad = p.grad;
+        if (typeof p.photo === 'string' && p.photo.indexOf('data:image/') === 0 && p.photo.length < 60000) d.photo = p.photo;
       }
     } catch (e) {}
     return d;
   }
+  window.__nkAvatar = { html: function (p, size) { return avatar(p, size, false).outerHTML; } };
   function save(p) { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) {} }
 
   function el(tag, cls, text) {
@@ -65,7 +67,9 @@
     a.style.cssText = 'width:' + size + 'px;height:' + size + 'px;border-radius:9999px;flex-shrink:0;display:flex;align-items:center;' +
       'justify-content:center;color:#fff;background:linear-gradient(135deg,' + g[0] + ',' + g[1] + ');' +
       (ring ? 'box-shadow:0 0 0 3px rgba(255,255,255,.55);' : '');
-    if (p.icon === 'harf') {
+    if (p.photo) {
+      a.style.background = 'url(' + p.photo + ') center/cover no-repeat';
+    } else if (p.icon === 'harf') {
       a.style.fontWeight = '800';
       a.style.fontSize = Math.round(size * 0.46) + 'px';
       a.textContent = (p.name || 'Ö').trim().charAt(0).toLocaleUpperCase('tr-TR');
@@ -147,14 +151,42 @@
     ok.style.cssText = 'flex:1;padding:12px;border-radius:12px;font-weight:600;font-size:13px;background:#0D9488;color:#fff;border:none';
     cancel.onclick = function () { ov.remove(); };
     ok.onclick = function () {
-      save({ name: input.value.trim().slice(0, 20) || 'Öğrenci', icon: p.icon, grad: p.grad });
+      save({ name: input.value.trim().slice(0, 20) || 'Öğrenci', icon: p.icon, grad: p.grad, photo: p.photo || undefined });
+      try { window.dispatchEvent(new Event('nk-profile-saved')); } catch (e) {}
       ov.remove();
       render();
     };
     row.appendChild(cancel);
     row.appendChild(ok);
 
+    var phRow = document.createElement('div');
+    phRow.style.cssText = 'display:flex;gap:8px;justify-content:center;margin-bottom:14px';
+    var pick = document.createElement('button'); pick.type = 'button'; pick.textContent = 'Fotoğraf seç';
+    pick.style.cssText = 'padding:9px 14px;border-radius:12px;font-weight:700;font-size:12px;background:#f0fdfa;color:#0f766e;border:1.5px solid #99f6e4';
+    var del = document.createElement('button'); del.type = 'button'; del.textContent = 'Fotoğrafı kaldır';
+    del.style.cssText = 'padding:9px 14px;border-radius:12px;font-weight:700;font-size:12px;background:#f1f5f9;color:#475569;border:none';
+    var fi = document.createElement('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.style.display = 'none';
+    pick.onclick = function () { fi.click(); };
+    del.onclick = function () { p.photo = undefined; repaint(); };
+    fi.onchange = function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      var url = URL.createObjectURL(f), im = new Image();
+      im.onload = function () {
+        try {
+          var S2 = 160, c = document.createElement('canvas'); c.width = c.height = S2;
+          var m = Math.min(im.width, im.height), sx = (im.width - m) / 2, sy = (im.height - m) / 2;
+          var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S2, S2); x.drawImage(im, sx, sy, m, m, 0, 0, S2, S2);
+          p.photo = c.toDataURL('image/jpeg', 0.72); repaint();
+        } catch (e) {}
+        URL.revokeObjectURL(url);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); };
+      im.src = url; fi.value = '';
+    };
+    phRow.appendChild(pick); phRow.appendChild(del); phRow.appendChild(fi);
+
     box.appendChild(preview);
+    box.appendChild(phRow);
     box.appendChild(input);
     box.appendChild(iconGrid);
     box.appendChild(gradRow);

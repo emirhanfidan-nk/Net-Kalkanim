@@ -54,6 +54,7 @@
     if (S.me) return S.me;
     S.me = await rpc('nk_me', { p_code: code(), p_name: myName() });
     try { if (S.me && S.me.name && S.me.name !== 'Öğrenci') localStorage.setItem('nk_fr_name', S.me.name); } catch (e) {}
+    pushAvatar(false);
     return S.me;
   }
   async function refreshLists() {
@@ -73,7 +74,7 @@
     var rs = {}; (r.reacts || []).forEach(function (x) { (rs[x.msg_id] = rs[x.msg_id] || []).push(x); });
     var sig = JSON.stringify(r.reacts || []), rch = sig !== S.rsig ? 1 : 0; S.rsig = sig; S.reacts = rs;
     S.since = r.now;
-    badge(); snapSave();
+    badge(); snapSave(); avScan();
     return (r.shares || []).length + (r.gmsgs || []).length + (r.dms || []).length + rch;
   }
   function findMsg(id) {
@@ -229,7 +230,59 @@
     var k = ic && ic.indexOf('i:') === 0 ? ic.slice(2) : 'group', d = ICON[k] || ICON.group;
     return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;background:linear-gradient(135deg,' + d[0] + ',' + d[1] + ')"><svg viewBox="0 0 24 24" fill="#fff" style="width:58%;height:58%">' + d[2] + '</svg></div>';
   }
-  function av(name, size, ic) { if (ic) return iconHTML(ic, size); var c = avColor(name); return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px;background:linear-gradient(135deg,' + c + ',' + c + 'bb)">' + esc(String(name || '?').trim().charAt(0).toUpperCase()) + '</div>'; }
+  var AVC = {}, AVW = {}, avBusy = false;
+  try { AVC = JSON.parse(localStorage.getItem('nk_av_cache') || '{}') || {}; } catch (e) { AVC = {}; }
+  function avPersist() {
+    try {
+      var k = Object.keys(AVC);
+      if (k.length > 60) k.sort(function (a, b) { return (AVC[a].t || 0) - (AVC[b].t || 0); }).slice(0, k.length - 60).forEach(function (x) { delete AVC[x]; });
+      localStorage.setItem('nk_av_cache', JSON.stringify(AVC));
+    } catch (e) {}
+  }
+  function avWant(f) { if (!f) return; var c = AVC[f]; if (c && Date.now() - c.t < 600000) return; AVW[f] = 1; }
+  function avScan() {
+    try {
+      (S.friends || []).forEach(function (f) { avWant(f.fcode); });
+      (S.groups || []).forEach(function (g) { (g.members || []).forEach(function (m) { avWant(m.fcode); }); });
+      [S.gmsgs, S.dms].forEach(function (o) { Object.keys(o || {}).forEach(function (k) { Object.keys(o[k] || {}).forEach(function (i) { avWant(o[k][i].wf); }); }); });
+      Object.keys(S.shares || {}).forEach(function (k) { ((S.shares[k] || {}).msgs || []).forEach(function (m) { avWant(m.wf); }); });
+    } catch (e) {}
+    avFetch();
+  }
+  async function avFetch() {
+    if (avBusy) return;
+    var list = Object.keys(AVW).slice(0, 50); if (!list.length) return;
+    avBusy = true;
+    try {
+      var r = await rpc('nk_avatars', { p_code: code(), p_f: list }), changed = false;
+      list.forEach(function (f) { delete AVW[f]; AVC[f] = AVC[f] || { t: 0 }; AVC[f].t = Date.now(); });
+      (r || []).forEach(function (x) {
+        var o = AVC[x.f] || {}, sig = (x.icon || '') + '|' + (x.grad || 0) + '|' + (x.photo || '').length;
+        if (o.sig !== sig) changed = true;
+        AVC[x.f] = { t: Date.now(), sig: sig, icon: x.icon, grad: x.grad, photo: x.photo, name: x.name };
+      });
+      avPersist();
+      if (changed && S.view) { S.keep = true; render(); }
+    } catch (e) {}
+    avBusy = false;
+  }
+  function pushAvatar(force) {
+    try {
+      var p = JSON.parse(localStorage.getItem('nk_profile') || 'null') || {}, ph = p.photo || '';
+      var sig = [p.icon || '', p.grad || 0, ph.length, ph.slice(-30)].join('|');
+      if (!force && localStorage.getItem('nk_av_sent') === sig) return;
+      rpc('nk_set_avatar', { p_code: code(), p_icon: p.icon || 'kalkan', p_grad: p.grad || 0, p_photo: ph || null }).then(function () { localStorage.setItem('nk_av_sent', sig); }).catch(function () {});
+    } catch (e) {}
+  }
+  window.addEventListener('nk-profile-saved', function () { pushAvatar(true); });
+  function av(name, size, ic, f) {
+    if (ic) return iconHTML(ic, size);
+    var c = avColor(name), a = f && AVC[f];
+    if (a && (a.photo || (a.icon && a.icon !== 'harf')) && window.__nkAvatar) {
+      return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;overflow:hidden;background:none;display:flex">' + window.__nkAvatar.html({ icon: a.icon || 'harf', grad: a.grad || 0, name: name, photo: a.photo }, size) + '</div>';
+    }
+    return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;font-size:' + Math.round(size * 0.42) + 'px;background:linear-gradient(135deg,' + c + ',' + c + 'bb)">' + esc(String(name || '?').trim().charAt(0).toUpperCase()) + '</div>';
+  }
 
   function render(loading) {
     var ov = document.getElementById('nkf'), inn, foot = document.getElementById('nkf-foot'), title = document.getElementById('nkf-title');
@@ -294,7 +347,7 @@
     if (!c.length) { inn.innerHTML = empty('' + I('users') + '', 'Henüz kimse yok', 'Önce Kişiler sekmesinden arkadaş kodunla birini ekle.', '' + I('user') + ' Arkadaş ekle', 'nkf-e1'); document.getElementById('nkf-e1').onclick = function () { S.tab = 'arkadas'; render(); }; return; }
     inn.innerHTML = '<div class="sec"><span class="i">' + I('chat') + '</span>Sohbetler</div>' + c.map(function (x, i) {
       var isG = x.v.t === 'group';
-      return '<div class="card" data-i="' + i + '" style="cursor:pointer;padding:12px"><div class="row">' + av(x.name, 52, isG ? x.ic : null) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px;display:flex;gap:6px;align-items:center">' + esc(x.name) + (isG ? '<span class="pill">Grup</span>' : '') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">' + (x.last || 'Mesaj yaz...') + '</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + (x.at ? '<div class="sub">' + hhmm(x.at) + '</div>' : '') + (x.u > 0 ? '<span class="dot">' + x.u + '</span>' : '<span></span>') + '</div></div></div>';
+      return '<div class="card" data-i="' + i + '" style="cursor:pointer;padding:12px"><div class="row">' + av(x.name, 52, isG ? x.ic : null, x.v.f) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px;display:flex;gap:6px;align-items:center">' + esc(x.name) + (isG ? '<span class="pill">Grup</span>' : '') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">' + (x.last || 'Mesaj yaz...') + '</div></div><div style="text-align:right;display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + (x.at ? '<div class="sub">' + hhmm(x.at) + '</div>' : '') + (x.u > 0 ? '<span class="dot">' + x.u + '</span>' : '<span></span>') + '</div></div></div>';
     }).join('');
     inn.querySelectorAll('[data-i]').forEach(function (e) { e.onclick = function () { S.view = c[+e.dataset.i].v; S.fresh = true; render(); }; });
   }
@@ -323,7 +376,7 @@
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="b" id="nkf-copy">' + I('copy') + ' Kodu kopyala</button><button class="g" id="nkf-share">' + I('send') + ' Paylaş</button></div><div class="sub" style="margin-top:8px">Bu kodu arkadaşına ver. Kurtarma kodunu kimseye verme.</div></div>' +
       '<div class="sec"><span class="i">' + I('plus') + '</span>Arkadaş ekle</div><div class="card"><div style="display:flex;gap:8px"><input id="nkf-add" placeholder="Arkadaşının kodu" maxlength="8" style="text-transform:uppercase;letter-spacing:3px;font-weight:800"><button class="b" id="nkf-addbtn" style="flex:none">Ekle</button></div></div>' +
       '<div class="sec"><span class="i">' + I('user') + '</span>Arkadaşların <span class="pill">' + S.friends.length + '</span></div>' +
-      (S.friends.length ? S.friends.map(function (f) { return '<div class="card"><div class="row">' + av(f.name, 48) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">' + esc(f.name) + '</div><div class="sub"><span class="pill">✓ Arkadaşsınız</span> <span style="letter-spacing:2px">' + esc(f.fcode) + '</span></div></div><button class="b nkf-fm" data-f="' + esc(f.fcode) + '" style="flex:none">' + I('chat') + ' Mesaj</button></div></div>'; }).join('') : empty('' + I('user') + '', 'Henüz arkadaş yok', 'Yukarıdaki kutuya arkadaşının kodunu yaz.', null)) +
+      (S.friends.length ? S.friends.map(function (f) { return '<div class="card"><div class="row">' + av(f.name, 48, null, f.fcode) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">' + esc(f.name) + '</div><div class="sub"><span class="pill">✓ Arkadaşsınız</span> <span style="letter-spacing:2px">' + esc(f.fcode) + '</span></div></div><button class="b nkf-fm" data-f="' + esc(f.fcode) + '" style="flex:none">' + I('chat') + ' Mesaj</button></div></div>'; }).join('') : empty('' + I('user') + '', 'Henüz arkadaş yok', 'Yukarıdaki kutuya arkadaşının kodunu yaz.', null)) +
       '<div class="sec"><span class="i">' + I('gear') + '</span>Ayarlar</div><div class="card"><div class="row"><span style="font-size:24px">' + I('bell') + '</span><div style="flex:1"><div style="font-weight:800">Mesaj bildirimi</div><div class="sub">Ayarlar\'dan bildirim de açık olmalı</div></div><button id="nkf-nt" class="sw ' + (on ? 'on' : '') + '"></button></div></div>' +
       '<div class="card"><div style="font-weight:800;margin-bottom:8px">' + I('pen') + ' Görünen adın</div><div style="display:flex;gap:8px"><input id="nkf-name" maxlength="20" value="' + esc(S.me.name) + '"><button class="b" id="nkf-namebtn" style="flex:none">Kaydet</button></div></div>';
     document.getElementById('nkf-nt').onclick = async function (e) { var b = e.currentTarget, nv = !b.classList.contains('on'); try { await rpc('nk_notify_set', { p_code: code(), p_on: nv }); S.me.notify = nv; b.classList.toggle('on', nv); toast(nv ? 'Mesaj bildirimi açık' : 'Mesaj bildirimi kapalı'); } catch (x) { toast('Olmadı', true); } };
@@ -379,8 +432,12 @@
       return sep + (same ? '<div style="margin-top:-3px">' : '<div>') + chatItem(m, same) + '</div>';
     }).join('');
   }
+  function avRow(m, same, html) {
+    if (m.mine || m.share) return html;
+    return '<div style="display:flex;gap:6px;align-items:flex-start">' + (same ? '<div style="width:30px;flex:none"></div>' : '<div style="flex:none;margin-top:2px">' + av(m.who, 30, null, m.wf) + '</div>') + '<div style="min-width:0;flex:1">' + html + '</div></div>';
+  }
   function chatItem(m, same) {
-    return (function () {
+    return avRow(m, same, (function () {
       if (m.share) {
         var x = m.share, d = x.data || {};
         var inc = !!x.incoming, isQ = x.kind === 'question', nr = (x.msgs || []).length;
@@ -389,8 +446,8 @@
       var q = m.reply_to ? findMsg(m.reply_to) : null;
       var quote = m.reply_to ? '<div class="nkq" data-q="' + m.reply_to + '" style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q && !q.del ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
       if (m.del) return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '"><div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="opacity:.55;font-style:italic;font-size:13px;background:rgba(128,128,128,.18);color:inherit;box-shadow:none">Bu mesaj silindi<span style="font-size:9px;margin-left:8px;opacity:.7">' + hhmm(m.at) + '</span></div></div>';
-      return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who || same ? '' : '<span class="sub" style="margin-left:6px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
-    })();
+      return '<div data-mid="' + m.id + '" style="display:flex;flex-direction:column;align-items:' + (m.mine ? 'flex-end' : 'flex-start') + '">' + (m.mine || !m.who || same ? '' : '<span class="sub" style="margin-left:2px">' + esc(m.who) + '</span>') + '<div class="bub ' + (m.mine ? 'me' : 'ot') + '" style="cursor:pointer">' + quote + (m.img ? '<img class="chim" src="' + m.img + '">' : '') + (m.body ? fmt(m.body) : '') + '<span style="font-size:9px;opacity:.6;margin-left:8px;float:right;margin-top:6px">' + hhmm(m.at) + (m.mine && m.dm ? '<span style="font-size:11px;margin-left:3px;' + (m.read ? 'color:#7dd3fc' : '') + '">' + (m.read ? '✓✓' : '✓') + '</span>' : '') + '</span></div>' + reactHTML(m.id, m.mine) + (m.seenBy ? '<div class="sub" style="font-size:10px;margin:0 4px 4px">Görenler: ' + esc(m.seenBy) + '</div>' : '') + '</div>';
+    })());
   }
   async function react(mid, emoji) {
     try { await rpc('nk_react', { p_code: code(), p_msg: mid, p_emoji: emoji }); await pullInbox(); S.keep = true; render(); } catch (e) { toast('Olmadı', true); }
@@ -723,7 +780,7 @@
       '<div class="sub" style="margin:14px 0 8px">Grup ikonu</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + ICON_KEYS.map(function (k) { return '<button class="nkf-gic" data-ic="i:' + k + '" style="' + sel(cur.icon === 'i:' + k) + '">' + iconHTML('i:' + k, 48) + '</button>'; }).join('') +
       '<button class="nkf-gic" id="nkf-gup" style="' + sel(isImg) + '">' + (isImg ? iconHTML(cur.icon, 48) : '<div class="av" style="width:48px;height:48px;background:rgba(128,128,128,.2);color:inherit;font-size:22px">' + I('image') + '</div>') + '</button></div><div class="sub" style="margin-top:6px">Sondaki kutu: galeriden kendi görselini yükle</div>' +
       '<button class="b" id="nkf-gsave" style="width:100%;margin-top:16px">Kaydet</button></div>' +
-      '<div class="card"><div style="font-weight:800;margin-bottom:6px">Üyeler (' + (g.members || []).length + ')</div>' + (g.members || []).map(function (m) { return '<div class="row" style="padding:6px 0">' + av(m.name, 40) + '<div style="flex:1;min-width:0;font-weight:700">' + esc(m.name) + (m.owner ? ' <span class="pill">Kurucu</span>' : '') + '</div>' + (g.owner && !m.owner ? '<button class="g nkf-rm" data-f="' + esc(m.fcode) + '" data-n="' + esc(m.name) + '" style="flex:none;color:#e11d48;padding:8px 12px">Çıkar</button>' : '') + '</div>'; }).join('') +
+      '<div class="card"><div style="font-weight:800;margin-bottom:6px">Üyeler (' + (g.members || []).length + ')</div>' + (g.members || []).map(function (m) { return '<div class="row" style="padding:6px 0">' + av(m.name, 40, null, m.fcode) + '<div style="flex:1;min-width:0;font-weight:700">' + esc(m.name) + (m.owner ? ' <span class="pill">Kurucu</span>' : '') + '</div>' + (g.owner && !m.owner ? '<button class="g nkf-rm" data-f="' + esc(m.fcode) + '" data-n="' + esc(m.name) + '" style="flex:none;color:#e11d48;padding:8px 12px">Çıkar</button>' : '') + '</div>'; }).join('') +
       (addable.length ? '<div class="sub" style="margin:14px 0 6px">Gruba ekle</div><div style="display:flex;gap:8px;flex-wrap:wrap">' + addable.map(function (f) { return '<button class="nkf-ga" data-f="' + esc(f.fcode) + '" style="padding:8px 14px 8px 8px;border-radius:26px;font-weight:700;font-size:14px;border:2px solid #0d9488;display:flex;align-items:center;gap:8px;min-height:46px">' + av(f.name, 30) + '＋ ' + esc(f.name) + '</button>'; }).join('') + '</div>' : '<div class="sub" style="margin-top:12px">Tüm arkadaşların zaten grupta.</div>') + '</div>' +
       '<button class="g" id="nkf-leave" style="color:#e11d48;width:100%">Gruptan ayrıl</button>';
     inn.innerHTML = h;
