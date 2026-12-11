@@ -1269,6 +1269,8 @@ if(m.d)b.classList.add('dark-mode');}catch(e){}})();
                 <div id="formul-root"></div>
             </div>
 
+            <div id="defter" class="tab-content space-y-4"><div id="defter-root"></div></div>
+
             <div id="arkadas" class="tab-content space-y-4"></div>
 
             <div id="profile" class="tab-content space-y-5">
@@ -4714,7 +4716,7 @@ function cancelPendingDeneme() {
     if (id) { denemeOpenId = id; switchTab('deneme'); }
 }
 
-const TAB_ORDER = ['home', 'add', 'library', 'formul', 'arkadas', 'deneme', 'profile'];
+const TAB_ORDER = ['home', 'add', 'library', 'formul', 'defter', 'arkadas', 'deneme', 'profile'];
 function switchTab(tabId) {
     {
         const prev = document.querySelector('.tab-content.active');
@@ -4735,6 +4737,8 @@ function switchTab(tabId) {
     const btnDeneme = document.getElementById('nav-deneme');
     const btnFormul = document.getElementById('nav-formul');
     const btnFr = document.getElementById('nkf-btn');
+    const btnDf = document.getElementById('nk-df-btn');
+    if (btnDf) { btnDf.classList.remove('text-teal-600', 'bg-teal-50'); btnDf.classList.add('text-slate-400'); if (tabId === 'defter') { btnDf.classList.remove('text-slate-400'); btnDf.classList.add('text-teal-600', 'bg-teal-50'); } }
     if (btnFr) { btnFr.classList.remove('text-teal-600', 'bg-teal-50'); btnFr.classList.add('text-slate-400'); if (tabId === 'arkadas') { btnFr.classList.remove('text-slate-400'); btnFr.classList.add('text-teal-600', 'bg-teal-50'); } }
 
     // Deneme ekleme modundayken başka sekmeye geçilirse bağlantı iptal olur.
@@ -4784,6 +4788,7 @@ function switchTab(tabId) {
     if(tabId === 'home') { updateHomeStats(); }
     if(tabId === 'deneme') { renderDeneme(); }
     if(tabId === 'formul' && window.__nkFormul) { window.__nkFormul.render(); }
+    if(tabId === 'defter' && window.__nkDefter) { window.__nkDefter.render(); }
     if(tabId === 'arkadas' && window.__nkFr) { window.__nkFr.onTab(); }
 }
 

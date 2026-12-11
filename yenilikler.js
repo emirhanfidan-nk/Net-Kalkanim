@@ -19,6 +19,8 @@
       title: 'Notlarda Kalem', text: 'Not tekrarında da artık kalemle yazıp çizebilirsin. Kaydır, kalem, silgi ve geri al düğmeleri tekrar ekranının altında.' },
     { id: 'formul', c: '#f59e0b,#d97706', icon: 'M5 4v3h5.5v12h3V7H19V4z',
       title: 'Formüller', text: 'Üstteki çubukta, Denemeler simgesinin yanında yeni Formüller simgesi var. Formülleri derse göre gör, arama yap, yıldızla. Tekrar kutularına karışmaz, sadece bakılacak yer. Kendi formülünü de ekleyebilirsin.' },
+    { id: 'defter', c: '#2dd4bf,#7c3aed', icon: 'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 2v16h2V4H7zm4 3v2h6V7h-6zm0 4v2h6v-2h-6z',
+      title: 'Konu Defteri', text: 'Üstteki çubukta Formüller simgesinin yanında yeni Defter simgesi var. AYT Matematik, Geometri, Fizik, Kimya ve Biyoloji konularının hepsi burada. Her konuya 3 tik koy: çalıştım, tekrar 1, tekrar 2. Hangi konu bitti, ne kadar ilerledin hepsini gör.' },
     { id: 'yedek', c: '#4ade80,#16a34a', icon: 'M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z',
       title: 'Denemelerin de Yedekte', text: 'Soruların, notların, denemelerin, serin ve XP\'ni artık hepsi bulut yedeğe giriyor. Uygulamayı silsen bile kurtarma koduyla geri gelir.' }
   ];
