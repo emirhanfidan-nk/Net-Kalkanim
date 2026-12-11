@@ -796,6 +796,7 @@
 </style>
 </head>
 <body class="flex justify-center min-h-screen">
+<script>function escA(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}</script>
 <script>
 /* Açılış ekranı: sayfa tamamen hazır olana kadar yarım yamalak görünen içeriği örter */
 (function(){try{
@@ -5751,7 +5752,7 @@ if (currentArchiveMode) {
         // Oturum sonu tekrarı: şık / metin girişi ve Zor-Orta-Kolay butonları yok.
         // Sadece kart gösterilir; sorularda doğru cevap bilgi olarak yazılır.
         if (currentReviewMode === 'questions' && item.answer) {
-            feedbackBox.innerHTML = `Doğru Cevap: <strong>${item.answer}</strong>`;
+            feedbackBox.innerHTML = `Doğru Cevap: <strong>${escA(item.answer)}</strong>`;
             feedbackBox.className = 'w-full p-3 text-xs font-extrabold text-center rounded-xl transition-colors shadow-sm shrink-0 bg-amber-100 text-amber-800 border border-amber-300';
             feedbackBox.classList.remove('hidden');
         }
@@ -5788,7 +5789,7 @@ if (currentArchiveMode) {
                     } else {
                         textInputEl.className = "flex-1 bg-red-50 p-3 border-2 border-red-500 outline-none text-slate-800 font-bold tracking-wider transition-colors rounded-xl shadow-sm text-xs";
                     }
-                    feedbackBox.innerHTML = `Doğru Cevap: <strong>${item.answer}</strong>`;
+                    feedbackBox.innerHTML = `Doğru Cevap: <strong>${escA(item.answer)}</strong>`;
                     feedbackBox.className = `w-full p-3 text-xs font-extrabold text-center rounded-xl transition-colors shadow-sm shrink-0 ${isCorrect ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-red-100 text-red-800 border border-red-300'}`;
                     feedbackBox.classList.remove('hidden');
                 }
@@ -5977,7 +5978,7 @@ function setRevealUI(item, answered) {
     wrap.classList.remove('hidden');
     const hidden = answered && window.__nkRevealHide[item.id];
     if (answered && !hidden) {
-        fb.innerHTML = `Doğru Cevap: <strong>${item.answer}</strong>`;
+        fb.innerHTML = `Doğru Cevap: <strong>${escA(item.answer)}</strong>`;
         fb.className = 'w-full p-3 text-xs font-extrabold text-center rounded-xl transition-colors shadow-sm shrink-0 bg-amber-100 text-amber-800 border border-amber-300';
         fb.classList.remove('hidden');
     }
@@ -6671,7 +6672,7 @@ if (appState.archSelectedTopics.length > 0) {
                 <div class="flex items-center justify-between pt-1">
                     <span class="text-[10px] font-bold px-2.5 py-1 rounded-full" style="background-color: ${badgeSolidVar}; color: ${badgeInk};">${item.nextReview || ''}</span>
                     <span class="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 shrink-0">
-                        <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>${item.answer}
+                        <svg class="w-3 h-3 fill-current" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>${escA(item.answer)}
                     </span>
                 </div>
             `;
@@ -6972,7 +6973,7 @@ function revealCampAnswer() {
             noteHtml += `<br><img src="${noteImgURL}" class="max-h-32 object-contain rounded-lg mt-1 mx-auto">`;
         }
         if (!noteHtml && item.note) noteHtml = `<br><span class="text-amber-700 mt-1 block">${(window.__nkFmt ? window.__nkFmt(item.note) : item.note)}</span>`;
-        ansBox.innerHTML = `DOĞRU CEVAP: <strong>${item.answer}</strong>${noteHtml}`;
+        ansBox.innerHTML = `DOĞRU CEVAP: <strong>${escA(item.answer)}</strong>${noteHtml}`;
     } else {
         ansBox.innerHTML = `NOT: <strong>${(window.__nkFmt ? window.__nkFmt(item.note) : item.note)}</strong>`;
     }
@@ -7331,7 +7332,7 @@ async function changeField(field) {
             installDesc.innerText = 'Uygulamayı ana ekranına eklemek için Safari\'de aşağıdaki adımları izle:';
             installPreview.innerHTML = `
     <div class="text-center">
-        <img src="ios-kurulum-rehberi.png" alt="iOS Kurulum Rehberi" class="mx-auto max-w-full rounded-xl border border-slate-300">
+        <img src="ios-kurulum-rehberi.png" onerror="this.style.display='none'" alt="iOS Kurulum Rehberi" class="mx-auto max-w-full rounded-xl border border-slate-300">
     </div>
 `;
             btnInstallAccept.innerText = 'Tamam';

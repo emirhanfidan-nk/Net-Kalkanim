@@ -137,7 +137,7 @@
   };
 
   NkCrop.prototype._initFrame = function () {
-    var W = this.bc.width, H = this.bc.height, m = 0.06;
+    var W = this.bc.width, H = this.bc.height, m = 0;
     this.r = { x: W * m, y: H * m, w: W * (1 - 2 * m), h: H * (1 - 2 * m) };
   };
 
