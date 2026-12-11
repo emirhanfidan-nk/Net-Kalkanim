@@ -201,11 +201,23 @@
     render();
   }
   function isActive() { var t = document.getElementById('arkadas'), o = document.getElementById('nkf'); return !!((t && t.classList.contains('active')) || (o && o.classList.contains('on'))); }
+  function clearNotifs() {
+    try {
+      if (navigator.serviceWorker) navigator.serviceWorker.getRegistration().then(function (r) { if (!r) return; r.getNotifications().then(function (l) { l.forEach(function (n) { if (n.tag !== 'nk-daily') n.close(); }); }); }).catch(function () {});
+      if (navigator.clearAppBadge) navigator.clearAppBadge();
+    } catch (e) {}
+  }
   async function tick() {
     if (!isActive() || document.hidden) return;
     var typing = document.activeElement && document.activeElement.id === 'nkf-msg' && document.activeElement.value;
     var focusIn = document.activeElement && /^(nkf-gname|nkf-name|nkf-add|nkf-gn|nkf-gedn)$/.test(document.activeElement.id || '');
-    try { var n = await pullInbox(); if (S.inNew > 0 && window.__nkSound) window.__nkSound.play('msg'); if (n > 0 && !typing && !focusIn && !(S.view && S.view.t === 'gset') && !(S.tab === 'arkadas' && !S.view) && !(S.tab === 'grup' && !S.view)) render(); else badge(); } catch (e) {}
+    try {
+      var n = await pullInbox(); if (S.inNew > 0 && window.__nkSound) window.__nkSound.play('msg');
+      if (S.view) clearNotifs();
+      var chatV = S.view && (S.view.t === 'dm' || S.view.t === 'group' || S.view.t === 'share');
+      if (n > 0 && typing && chatV) { S.noFoot = true; S.keep = true; try { render(); } finally { S.noFoot = false; } }
+      else if (n > 0 && !typing && !focusIn && !(S.view && S.view.t === 'gset') && !(S.tab === 'arkadas' && !S.view) && !(S.tab === 'grup' && !S.view)) render(); else badge();
+    } catch (e) {}
   }
 
   function I(n) { return window.__nkIco ? window.__nkIco(n) : ''; }
@@ -562,6 +574,7 @@
   // onSend(text, imgDataURL); opts.pick: soru/not seç butonu (hedef verilir)
   function footInput(foot, onSend, opts) {
     opts = opts || {};
+    if (S.noFoot) { var ci = document.getElementById('nkf-msg'); if (ci && foot.contains(ci)) { foot.style.display = 'block'; return; } }
     foot.style.display = 'block';
     foot.innerHTML = (S.reply ? '<div style="display:flex;gap:8px;align-items:center;border-left:3px solid #0d9488;background:rgba(13,148,136,.12);border-radius:8px;padding:6px 10px;margin-bottom:6px"><div style="flex:1;min-width:0;font-size:12px"><b>' + esc(S.reply.who) + '</b><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8">' + esc(S.reply.text) + '</div></div><button id="nkf-rx" class="g" style="padding:4px 10px">' + I('close') + '</button></div>' : '') + '<div id="nkf-pend" style="display:' + (S.pend ? 'flex' : 'none') + ';gap:8px;align-items:center;margin-bottom:6px">' + (S.pend ? '<img src="' + S.pend + '" style="height:56px;border-radius:10px"><button class="g" id="nkf-pendx">Kaldır</button>' : '') + '</div>' +
       '<div id="nkf-emo" class="emo" style="display:none">' + EMO.map(function (e) { return '<button type="button" data-e="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
@@ -722,7 +735,7 @@
   }
   function viewDm(inn, foot, title) {
     var f = S.friends.filter(function (x) { return x.fcode === S.view.f; })[0]; if (!f) { S.view = null; return render(); }
-    title.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px">' + av(f.name, 34) + esc(f.name) + '</span>';
+    title.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px">' + av(f.name, 34, null, f.fcode) + esc(f.name) + '</span>';
     var l = dmList(f.fcode); S.seen['d' + f.fcode] = l.filter(function (m) { return !m.mine; }).length; saveSeen(); badge();
     var incoming = l.filter(function (m) { return !m.mine; }).length;
     if (incoming && S.dmRead[f.fcode] !== incoming) { S.dmRead[f.fcode] = incoming; rpc('nk_dm_read', { p_code: code(), p_fcode: f.fcode }).catch(function () {}); }
@@ -890,7 +903,7 @@
     setTimeout(addHeaderBtn, 1500);
     try { if (/[?&]nkf=1/.test(location.search)) setTimeout(function () { switchTab('arkadas'); }, 2500); if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'nk-open') switchTab('arkadas'); }); } catch (e) {}
     snapLoad();
-    setInterval(tick, 8000);
+    (function loop() { setTimeout(async function () { try { await tick(); } catch (e) {} loop(); }, (S.view && isActive()) ? 2500 : 5000); })();
     setInterval(async function () { if (document.hidden || !code() || !appState || !appState.field) return; try { await ensureMe(); await pullInbox(); } catch (e) {} }, 45000);
     setTimeout(async function () { try { if (appState && appState.field && code()) { await ensureMe(); await pullInbox(); } } catch (e) {} }, 4000);
     var chkAdmin = function () { if (S.admin != null || !code()) return; rpc('nk_admin_stats', { p_code: code() }).then(function (ar) { S.admin = ar && ar.ok ? ar : false; }).catch(function () {}); };

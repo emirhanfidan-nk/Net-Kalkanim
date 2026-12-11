@@ -1,6 +1,6 @@
 // Sürüm numarasını artık elle değiştirmen gerekmiyor: uygulama dosyaları her açılışta
 // internetten kontrol edilir, internet yoksa kayıtlı kopya kullanılır.
-const CACHE_NAME = 'net-kalkanim-v165';
+const CACHE_NAME = 'net-kalkanim-v166';
 
 const APP_SHELL = [
   './',
@@ -152,17 +152,20 @@ self.addEventListener('push', event => {
   let data = { title: 'Net Kalkanım', body: 'Bugün tekrar zamanı!', url: './' };
   try { if (event.data) data = Object.assign(data, event.data.json()); } catch (e) {}
   event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: './logo.png',
-      badge: './logo.png',
-      tag: data.tag || 'nk-daily',
-      renotify: true,
-      vibrate: [120, 60, 120],
-      data: { url: data.url || './' }
-    }).then(() => self.registration.getNotifications()).then(list => {
-      // Ana ekran ikonunda kırmızı sayı (destekleyen cihazlarda)
-      try { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Math.max(1, list.length)); } catch (e) {}
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cl => {
+      // Uygulama ekranda açıkken (mesajları zaten görüyor) bildirim gösterme
+      if (cl.some(c => c.visibilityState === 'visible' && c.focused)) return;
+      return self.registration.showNotification(data.title, {
+        body: data.body,
+        icon: './logo.png',
+        badge: './logo.png',
+        tag: data.tag || 'nk-daily',
+        renotify: true,
+        vibrate: [120, 60, 120],
+        data: { url: data.url || './' }
+      }).then(() => self.registration.getNotifications()).then(list => {
+        try { if (self.navigator && self.navigator.setAppBadge) return self.navigator.setAppBadge(Math.max(1, list.length)); } catch (e) {}
+      });
     }).catch(() => {})
   );
 });

@@ -93,8 +93,8 @@
     top.className = 'df-row';
     top.innerHTML = ring(pctAll) +
       '<div style="min-width:0"><div style="font-weight:800;font-size:15px">AYT ilerlemen</div>' +
-      '<div style="font-size:12px;font-weight:700;color:#64748b;margin-top:3px">' + doneAll + ' / ' + topics + ' konu tamamen bitti</div>' +
-      '<div style="font-size:11px;font-weight:600;color:#64748b;margin-top:2px">' + tot + ' / ' + all + ' tik</div></div>';
+      '<div style="font-size:15px;font-weight:800;margin-top:4px;color:#14b8a6">' + tot + ' / ' + all + ' tik</div>' +
+      '<div style="font-size:11px;font-weight:600;color:#64748b;margin-top:2px">' + doneAll + ' konu tamamen bitti</div></div>';
     r.appendChild(top);
 
     var chips = el('div', 'display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px');
@@ -110,7 +110,7 @@
 
     var st2 = stat(cur);
     var sub = el('div', 'margin-bottom:8px');
-    sub.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#64748b"><span>' + DERS[cur][1] + ': ' + st2.done + '/' + st2.n + ' konu bitti</span><span>%' + st2.pct + '</span></div>' +
+    sub.innerHTML = '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#64748b"><span>' + DERS[cur][1] + ': ' + st2.ticks + '/' + (st2.n * 3) + ' tik · ' + st2.done + ' konu bitti</span><span>%' + st2.pct + '</span></div>' +
       '<div style="height:9px;border-radius:99px;background:rgba(148,163,184,.3);margin-top:5px;overflow:hidden"><div class="df-bar" style="height:100%;width:' + st2.pct + '%;border-radius:99px;background:linear-gradient(90deg,#14b8a6,#7c3aed)"></div></div>';
     var lg = el('div', 'display:flex;justify-content:flex-end;gap:6px;margin-top:10px');
     LAB.forEach(function (t, i) { lg.appendChild(el('div', 'width:60px;text-align:center;font-size:10px;font-weight:800;color:' + COL[i], t)); });
@@ -120,14 +120,13 @@
     var list = el('div', ''); list.id = 'nk-df-list';
     DERS[cur][2].forEach(function (name, k) {
       var c = get(cur, k), full = c[0] && c[1] && c[2], kk = key(cur, k);
-      var it = el('div', 'display:flex;align-items:center;gap:6px;padding:9px 10px;margin-bottom:7px;border-radius:16px;border:1.5px solid ' + (full ? '#10b981' : 'rgba(148,163,184,.4)') + ';background:' + (full ? 'rgba(16,185,129,.12)' : 'rgba(255,255,255,.6)') + ';animation-delay:' + Math.min(k, 14) * 22 + 'ms');
+      var it = el('div', 'display:flex;align-items:center;gap:6px;padding:9px 10px;margin-bottom:7px;border-radius:16px;border:1.5px solid ' + (full ? '#10b981' : 'rgba(148,163,184,.35)') + ';background:' + (full ? 'rgba(16,185,129,.14)' : 'rgba(148,163,184,.10)') + ';animation-delay:' + Math.min(k, 14) * 22 + 'ms');
       it.className = 'df-row' + (popKey === kk && full ? ' df-glow' : '');
       it.appendChild(el('div', 'flex:1;min-width:0;font-weight:700;font-size:13px;line-height:1.25;color:var(--nk-ink,#0f172a)', (full ? '✅ ' : '') + name));
       for (var i = 0; i < 3; i++) (function (i) {
         var on = c[i];
         var b = document.createElement('button'); b.className = 'df-tick' + (popKey === kk + i ? ' df-pop' : '');
-        b.style.cssText = 'width:60px;height:36px;flex:none;border-radius:11px;font-weight:900;font-size:17px;border:2px solid ' + COL[i] + ';background:' + (on ? COL[i] : 'transparent') + ';color:' + (on ? '#fff' : COL[i]);
-        b.innerHTML = on ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="margin:auto;display:block"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '';
+        b.style.cssText = 'width:60px;height:36px;flex:none;border-radius:11px;font-weight:900;font-size:17px;box-shadow:' + (on ? '0 2px 8px ' + COL[i] + '66' : 'none') + ';border:2px solid ' + COL[i] + ';background:' + (on ? COL[i] : 'transparent') + ';color:' + (on ? '#fff' : COL[i]);
         b.setAttribute('aria-label', name + ' - ' + LAB[i]);
         b.onclick = function () { popKey = kk + i; toggle(cur, k, i); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} };
         it.appendChild(b);
