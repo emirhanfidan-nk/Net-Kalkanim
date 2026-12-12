@@ -5,7 +5,9 @@
 (function () {
   'use strict';
   var COURSE = 'SÖZLÜK', TOPIC = 'Kelimeler';
-  var q = '', openId = null, shown = 0;
+  var q = '', openId = null, mode = 'anlam';
+  function mt(n) { return n.wt === 'yazim' ? 'yazim' : 'anlam'; }
+  var YZ = function () { return mode === 'yazim'; };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -13,7 +15,8 @@
     return String(s || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i').replace(/[şŞ]/g, 's').replace(/[ğĞ]/g, 'g').replace(/[üÜ]/g, 'u').replace(/[öÖ]/g, 'o').replace(/[çÇ]/g, 'c').replace(/\s+/g, ' ').trim();
   }
   function toast(m, err) { try { showToast(m, !!err); } catch (e) {} }
-  function words() { return (appState.notes || []).filter(function (n) { return n.course === COURSE; }); }
+  function words() { return (appState.notes || []).filter(function (n) { return n.course === COURSE && mt(n) === mode; }); }
+  function allWords() { return (appState.notes || []).filter(function (n) { return n.course === COURSE; }); }
   function ensureCourse() {
     try {
       if (appState.categories && !appState.categories[COURSE]) {
@@ -23,16 +26,17 @@
     } catch (e) {}
   }
 
-  async function addWord(w, m) {
+  async function addWord(w, m, md) {
+    md = md || mode;
     w = String(w || '').trim(); m = String(m || '').trim();
     if (!w) return 'empty';
-    var dup = words().find(function (n) { return norm(n.note) === norm(w); });
+    var dup = allWords().find(function (n) { return mt(n) === md && norm(n.note) === norm(w); });
     if (dup) return 'dup';
     ensureCourse();
     var days = (appState.noteIntervals && appState.noteIntervals[0]) || 1;
     var nd = getNowTR(); nd.setDate(nd.getDate() + days);
     var note = {
-      id: Date.now() + Math.floor(Math.random() * 1000), course: COURSE, topic: TOPIC, img: null, note: w, note_back: m || null, note_back_img: null,
+      id: Date.now() + Math.floor(Math.random() * 1000), course: COURSE, topic: TOPIC, wt: md, img: null, note: w, note_back: m || null, note_back_img: null,
       stage: 0, nextReview: formatDate(nd), lastReviewedDate: '', createdDate: formatDate(getNowTR()), sortOrder: Date.now()
     };
     appState.notes.push(note);
@@ -68,16 +72,17 @@
     var scroll = window.scrollY;
 
     var h = '<div class="flex justify-between items-center border-b border-slate-200 pb-2" style="margin-bottom:12px"><h2 class="text-xl font-semibold text-slate-800 flex items-center gap-2 font-display tracking-tight"><span class="text-violet-500" style="display:flex">' + BOOK + '</span>Sözlük</h2></div>';
+    h += '<div style="display:flex;gap:6px;padding:4px;border-radius:16px;background:rgba(148,163,184,.18);margin-bottom:12px">' + [['anlam','Kelime anlamları'],['yazim','Yazım hataları']].map(function (t) { var on = mode === t[0]; return '<button class="sz-btn sz-mode" data-m="' + t[0] + '" style="flex:1;padding:10px 6px;border-radius:12px;font-weight:800;font-size:13px;' + (on ? 'color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1);box-shadow:0 3px 10px rgba(124,58,237,.35)' : 'color:#64748b') + '">' + t[1] + '</button>'; }).join('') + '</div>';
     h += '<div style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:linear-gradient(135deg,rgba(124,58,237,.16),rgba(20,184,166,.14));border:1.5px solid rgba(124,58,237,.28);margin-bottom:12px;color:var(--nk-ink,#0f172a)" class="sz-card">' +
       '<div style="width:46px;height:46px;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#14b8a6);color:#fff;display:flex;align-items:center;justify-content:center;flex:none">' + BOOK + '</div>' +
-      '<div style="min-width:0"><div style="font-weight:800;font-size:15px">' + all.length + ' kelime</div><div style="font-size:12px;font-weight:600;color:#64748b;margin-top:2px">Anlamını bilmediğin, yanlış yazdığın kelimeleri biriktir. Günlük tekrarda da karşına çıkarlar.</div></div></div>';
+      '<div style="min-width:0"><div style="font-weight:800;font-size:15px">' + all.length + (YZ() ? ' yazım hatası' : ' kelime') + '</div><div style="font-size:12px;font-weight:600;color:#64748b;margin-top:2px">' + (YZ() ? 'Yanlış yazdığın kelimelerin doğrusunu biriktir. Günlük tekrarda karşına çıkarlar.' : 'Anlamını bilmediğin kelimeleri biriktir. Günlük tekrarda karşına çıkarlar.') + '</div></div></div>';
     h += '<div style="display:flex;gap:8px;margin-bottom:12px">' +
       '<button id="sz-add" class="sz-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:14px;font-weight:800;font-size:13px;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1);box-shadow:0 4px 14px rgba(124,58,237,.35)">' + PLUS + 'Kelime ekle</button>' +
       '<button id="sz-gm" class="sz-btn" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:14px;font-weight:800;font-size:13px;color:#7c3aed;background:rgba(124,58,237,.1);border:2px solid rgba(124,58,237,.4)">' + SPARK + 'Gemini ile ekle</button></div>';
-    if (all.length > 4) h += '<input id="sz-q" type="search" placeholder="Kelime ara..." value="' + esc(q) + '" style="width:100%;padding:11px 14px;border-radius:14px;border:1.5px solid rgba(148,163,184,.45);background:rgba(148,163,184,.1);font-size:14px;font-weight:600;margin-bottom:12px;color:inherit;outline:none">';
+    if (all.length > 4) h += '<input id="sz-q" type="search" placeholder="Ara..." value="' + esc(q) + '" style="width:100%;padding:11px 14px;border-radius:14px;border:1.5px solid rgba(148,163,184,.45);background:rgba(148,163,184,.1);font-size:14px;font-weight:600;margin-bottom:12px;color:inherit;outline:none">';
 
     if (!all.length) {
-      h += '<div class="sz-card" style="text-align:center;padding:34px 18px;border-radius:20px;border:2px dashed rgba(148,163,184,.5);color:#64748b"><div style="font-size:34px">📖</div><div style="font-weight:800;margin-top:6px">Sözlüğün boş</div><div style="font-size:12px;margin-top:4px;line-height:1.5">İlk kelimeni ekle. Örneğin "grift" yazıp anlamını yaz.</div></div>';
+      h += '<div class="sz-card" style="text-align:center;padding:34px 18px;border-radius:20px;border:2px dashed rgba(148,163,184,.5);color:#64748b"><div style="font-size:34px">📖</div><div style="font-weight:800;margin-top:6px">' + (YZ() ? 'Henüz yazım hatası yok</div><div style="font-size:12px;margin-top:4px;line-height:1.5">Sık yanlış yazdığın bir kelimeyi ekle. Örneğin "yanlış" (yanlız değil).' : 'Henüz kelime yok</div><div style="font-size:12px;margin-top:4px;line-height:1.5">İlk kelimeni ekle. Örneğin "grift" yazıp anlamını yaz.') + '</div></div>';
     } else if (!list.length) {
       h += '<div style="text-align:center;padding:24px;color:#64748b;font-weight:700">Eşleşen kelime yok</div>';
     } else {
@@ -88,13 +93,14 @@
         var op = openId === w.id;
         h += '<div class="sz-card" data-id="' + w.id + '" style="animation-delay:' + Math.min(i, 12) * 20 + 'ms;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1.5px solid ' + (op ? '#8b5cf6' : 'rgba(148,163,184,.35)') + ';background:' + (op ? 'rgba(124,58,237,.1)' : 'rgba(148,163,184,.09)') + ';color:var(--nk-ink,#0f172a);cursor:pointer">' +
           '<div style="font-weight:800;font-size:16px">' + esc(w.note) + '</div>' +
-          (w.note_back ? '<div style="font-size:13px;font-weight:600;color:#64748b;margin-top:3px;line-height:1.45;white-space:pre-wrap">' + esc(w.note_back) + '</div>' : '<div style="font-size:12px;color:#94a3b8;margin-top:3px">Anlam eklenmemiş</div>') +
+          (w.note_back ? '<div style="font-size:13px;font-weight:600;color:#64748b;margin-top:3px;line-height:1.45;white-space:pre-wrap">' + esc(w.note_back) + '</div>' : '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + (YZ() ? 'Not eklenmemiş' : 'Anlam eklenmemiş') + '</div>') +
           (op ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="sz-btn sz-ed" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(20,184,166,.15);color:#0d9488">' + PEN + 'Düzenle</button><button class="sz-btn sz-del" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(244,63,94,.13);color:#e11d48">' + TRASH + 'Sil</button></div>' : '') +
           '</div>';
       });
     }
     r.innerHTML = h;
     window.scrollTo(0, scroll);
+    r.querySelectorAll('.sz-mode').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-m'); q = ''; openId = null; render(); }; });
     $('sz-add').onclick = function () { editor(null); };
     $('sz-gm').onclick = gemini;
     var qi = $('sz-q');
@@ -129,9 +135,9 @@
   var FIELD = 'width:100%;padding:12px 14px;border-radius:14px;border:1.5px solid #cbd5e1;background:#f8fafc;font-size:15px;font-weight:600;color:#0f172a;outline:none;font-family:inherit';
   function editor(id) {
     var cur = id ? words().find(function (n) { return n.id === id; }) : null;
-    var s = sheet('<div style="font-weight:800;font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#7c3aed">' + BOOK + (cur ? 'Kelimeyi düzenle' : 'Yeni kelime') + '</div>' +
-      '<label style="font-size:11px;font-weight:800;color:#64748b">KELİME (doğru yazımı)</label><input id="sz-w" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(cur ? cur.note : '') + '">' +
-      '<label style="font-size:11px;font-weight:800;color:#64748b">ANLAMI</label><textarea id="sz-m" rows="3" maxlength="400" style="' + FIELD + ';margin:4px 0 14px;resize:none">' + esc(cur ? cur.note_back || '' : '') + '</textarea>' +
+    var s = sheet('<div style="font-weight:800;font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#7c3aed">' + BOOK + (cur ? 'Düzenle' : (YZ() ? 'Yeni yazım hatası' : 'Yeni kelime')) + '</div>' +
+      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'DOĞRU YAZIM' : 'KELİME') + '</label><input id="sz-w" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(cur ? cur.note : '') + '">' +
+      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'YANLIŞ YAZILIŞI / KURAL' : 'ANLAMI') + '</label><textarea id="sz-m" rows="3" maxlength="400" style="' + FIELD + ';margin:4px 0 14px;resize:none">' + esc(cur ? cur.note_back || '' : '') + '</textarea>' +
       '<div style="display:flex;gap:8px"><button id="sz-c" style="flex:1;padding:12px;border-radius:14px;font-weight:800;background:#f1f5f9;color:#475569">Vazgeç</button><button id="sz-s" style="flex:1.4;padding:12px;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1)">Kaydet</button></div>');
     var w = s.box.querySelector('#sz-w'), m = s.box.querySelector('#sz-m');
     setTimeout(function () { try { w.focus(); } catch (e) {} }, 120);
@@ -153,6 +159,7 @@
 
   /* ---------- Gemini ile ekle ---------- */
   function prompt() {
+    if (YZ()) return 'Bu sohbette benimle normal konuşmaya devam et. Ben "yazım hatası hazırla" dersem (ya da sohbette yanlış yazdığım kelimeler için sözlüğe ekle dersem) ilgili kelimeleri tam olarak şu biçimde yaz, başka hiçbir şey ekleme:\nKELİME: (kelimenin doğru yazımı)\nANLAM: Yanlış yazılışı: (sık yapılan yanlış yazım). Kural: (en fazla 1 kısa cümle)\nBirden fazla kelime varsa her biri için bu iki satırı arka arkaya yaz, kelimelerin arasında bir boş satır bırak. Metin düz yazı olsun: yıldız, tırnak, başlık, madde işareti kullanma.\nŞimdi sadece "Hazır" de.';
     return 'Bu sohbette benimle normal konuşmaya devam et. Ben "sözlük hazırla" dersem (ya da sohbette bana anlattığın/sorduğum kelimeler için sözlüğe ekle dersem) ilgili kelimeleri tam olarak şu biçimde yaz, başka hiçbir şey ekleme:\n' +
       'KELİME: (kelimenin doğru yazımı)\nANLAM: (kısa ve net anlamı, en fazla 2 cümle; sık yanlış yazılan bir kelimeyse sonuna "Doğru yazım: ..." ekle)\n' +
       'Birden fazla kelime varsa her biri için bu iki satırı arka arkaya yaz, kelimelerin arasında bir boş satır bırak. Metin düz yazı olsun: yıldız, tırnak, başlık, madde işareti kullanma.\nŞimdi sadece "Hazır" de.';
@@ -180,11 +187,11 @@
   }
   function gemini() {
     function step(n, tx) { return '<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><span style="flex:none;width:22px;height:22px;border-radius:50%;background:#ede9fe;color:#7c3aed;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center">' + n + '</span><span style="font-size:13px;line-height:1.5;color:#334155">' + tx + '</span></div>'; }
-    var s = sheet('<div style="font-weight:800;font-size:17px;color:#7c3aed;display:flex;align-items:center;gap:8px">' + SPARK + 'Gemini ile kelime ekle</div>' +
+    var s = sheet('<div style="font-weight:800;font-size:17px;color:#7c3aed;display:flex;align-items:center;gap:8px">' + SPARK + 'Gemini ile ' + (YZ() ? 'yazım hatası' : 'kelime') + ' ekle</div>' +
       '<p style="font-size:12px;color:#64748b;margin:6px 0 4px;line-height:1.5">Gemini\'ye kelimelerin anlamını yazdır, tek seferde sözlüğüne aktar.</p>' +
       step(1, '<button id="sz-cp" style="font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1);padding:6px 12px;border-radius:10px;font-size:12px">Komutu kopyala</button>') +
       step(2, 'Gemini\'de <b>yeni bir sohbet</b> aç, komutu yapıştırıp gönder. (Her yeni sohbetin başında bir kez.)') +
-      step(3, 'Kelimeleri yaz ve sonuna <b>sözlük hazırla</b> de. Örn: "grift, hümanist, mütevazı sözlük hazırla".') +
+      step(3, '' + (YZ() ? 'Kelimeleri yaz ve sonuna <b>yazım hatası hazırla</b> de. Örn: "yanlış, herkes, kırgın yazım hatası hazırla".' : 'Kelimeleri yaz ve sonuna <b>sözlük hazırla</b> de. Örn: "grift, hümanist, mütevazı sözlük hazırla".') + '') +
       step(4, 'Gemini\'nin cevabını kopyala, aşağıya yapıştır, <b>Sözlüğe ekle</b>\'ye bas.') +
       '<textarea id="sz-t" placeholder="Gemini\'nin cevabını buraya yapıştır..." style="' + FIELD + ';height:110px;margin:8px 0 10px;resize:none;font-size:13px"></textarea>' +
       '<div style="display:flex;gap:8px"><button id="sz-c" style="flex:1;padding:12px;border-radius:14px;font-weight:800;background:#f1f5f9;color:#475569">Kapat</button><button id="sz-go" style="flex:1.4;padding:12px;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1)">Sözlüğe ekle</button></div>');
