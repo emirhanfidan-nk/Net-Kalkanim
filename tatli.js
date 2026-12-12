@@ -42,3 +42,17 @@
     } else if (++tries > 40) clearInterval(t);
   }, 500);
 })();
+
+/* SÖZLÜK: kelimeler için ayrı bir ders; her hesapta yoksa eklenir */
+(function () {
+  function ensure() {
+    try {
+      if (typeof appState === 'undefined' || !appState || !appState.categories || !Object.keys(appState.categories).length) return;
+      if (appState.categories['SÖZLÜK']) return;
+      appState.categories['SÖZLÜK'] = ['Kelimeler'];
+      if (typeof saveState === 'function') saveState();
+      ['populateCategoryDropdowns', 'populateArchiveFilters', 'buildHomeFilters'].forEach(function (f) { try { if (typeof window[f] === 'function') window[f](); } catch (e) {} });
+    } catch (e) {}
+  }
+  setInterval(ensure, 3000); setTimeout(ensure, 1200);
+})();
