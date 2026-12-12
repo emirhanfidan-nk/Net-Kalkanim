@@ -212,7 +212,7 @@
   function addBtn() {
     if ($('nk-sz-btn')) return true;
     var ref = $('nk-df-btn') || $('nav-formul'); if (!ref) return false;
-    var b = document.createElement('button'); b.id = 'nk-sz-btn'; b.title = 'Sözlük'; b.setAttribute('aria-label', 'Sözlük'); b.className = ref.className;
+    var b = document.createElement('button'); b.id = 'nk-sz-btn'; b.title = 'Sözlük'; b.setAttribute('aria-label', 'Sözlük'); b.className = ref.className.replace(/hover:text-teal-600|text-teal-600|bg-teal-50/g, '').replace(/\s+/g,' ').trim() + ' text-slate-400';
     b.innerHTML = '<svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M18 2H8a3 3 0 0 0-3 3v14a3 3 0 0 0 3 3h11v-2H8a1 1 0 0 1 0-2h11V4a2 2 0 0 0-1-2zM8 4h9v10H8a3 3 0 0 0-1 .2V5a1 1 0 0 1 1-1z"/></svg>';
     b.onclick = function () { try { switchTab('sozluk'); } catch (e) {} };
     ref.parentNode.insertBefore(b, ref.nextSibling);

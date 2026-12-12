@@ -161,7 +161,7 @@
   function addBtn() {
     if (document.getElementById('nk-df-btn')) return true;
     var ref = document.getElementById('nav-formul'); if (!ref) return false;
-    var b = document.createElement('button'); b.id = 'nk-df-btn'; b.title = 'Konu Defteri'; b.className = ref.className;
+    var b = document.createElement('button'); b.id = 'nk-df-btn'; b.title = 'Konu Defteri'; b.className = ref.className.replace(/hover:text-teal-600|text-teal-600|bg-teal-50/g, '').replace(/\s+/g,' ').trim() + ' text-slate-400';
     b.innerHTML = '<svg class="w-6 h-6 fill-current" viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 2v16h2V4H7zm4 3v2h6V7h-6zm0 4v2h6v-2h-6z"/></svg>';
     b.onclick = open;
     ref.parentNode.insertBefore(b, ref.nextSibling);
