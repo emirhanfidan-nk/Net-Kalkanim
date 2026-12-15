@@ -61,6 +61,7 @@
   var SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>';
   var PLUS = '<svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6z"/></svg>';
   var PEN = '<svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>';
+  var SEND = '<svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
   var TRASH = '<svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>';
 
   function render() {
@@ -109,6 +110,7 @@
       c.onclick = function (e) { if (e.target.closest('button')) return; var id = +c.getAttribute('data-id'); openId = openId === id ? null : id; render(); };
     });
     r.querySelectorAll('.sz-ed').forEach(function (b) { b.onclick = function () { editor(+b.getAttribute('data-id')); }; });
+    r.querySelectorAll('.sz-snd').forEach(function (b) { b.onclick = function () { if (window.__nkFr) window.__nkFr.sendItem('note', +b.getAttribute('data-id')); else toast('Arkadaşlar yüklenmedi', true); }; });
     r.querySelectorAll('.sz-del').forEach(function (b) {
       b.onclick = function () {
         var id = +b.getAttribute('data-id');

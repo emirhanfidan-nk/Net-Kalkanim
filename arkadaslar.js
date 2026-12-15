@@ -834,7 +834,7 @@
         appState.questions.push(q); await saveQuestion(q);
       } else {
         var dn = appState.noteIntervals[0] || 1, nn = getNowTR(); nn.setDate(nn.getDate() + dn);
-        var n = { id: id, course: d.course || 'GENEL', topic: d.topic || 'GENEL', img: bl(d.img), note: d.note || '', note_back: d.note_back || null, note_back_img: bl(d.note_back_img), stage: 0, nextReview: formatDate(nn), lastReviewedDate: '', createdDate: formatDate(now), sortOrder: id };
+        var n = { id: id, course: d.course || 'GENEL', topic: d.topic || 'GENEL', img: bl(d.img), note: d.note || '', note_back: d.note_back || null, note_back_img: bl(d.note_back_img), stage: 0, nextReview: formatDate(nn), lastReviewedDate: '', createdDate: formatDate(now), sortOrder: id }; if (d.wt === 'yazim' || d.wt === 'anlam') n.wt = d.wt;
         appState.notes.push(n); await saveNote(n);
       }
       try { recordActivityToday(); } catch (e) {}
@@ -848,7 +848,7 @@
   async function payloadOf(type, id) {
     var list = type === 'question' ? appState.questions : appState.notes;
     var it = list.filter(function (x) { return x.id === id; })[0]; if (!it) return null;
-    var p = { course: it.course, topic: it.topic };
+    var p = { course: it.course, topic: it.topic }; if (it.wt) p.wt = it.wt;
     async function du(b) { return b && b.size ? await blobToDataURL(b) : null; }
     if (type === 'question') { p.text_question = it.text_question || ''; p.note_text = it.note_text || ''; p.type = it.type; p.answer = it.answer || ''; p.img = await du(it.img); p.note_img = await du(it.note_img); }
     else { p.note = it.note || ''; p.note_back = it.note_back || ''; p.img = await du(it.img); p.note_back_img = await du(it.note_back_img); }
