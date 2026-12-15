@@ -50,7 +50,7 @@
     } catch (e) {}
     return d;
   }
-  window.__nkAvatar = { html: function (p, size) { return avatar(p, size, false).outerHTML; } };
+  window.__nkAvatar = { html: function (p, size) { return avatar(p, size, false).outerHTML; }, mine: function (size) { return avatar(load(), size, false).outerHTML; } };
   function save(p) { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) {} }
 
   function el(tag, cls, text) {

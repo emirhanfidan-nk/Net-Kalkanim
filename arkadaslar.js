@@ -287,6 +287,9 @@
     } catch (e) {}
   }
   window.addEventListener('nk-profile-saved', function () { pushAvatar(true); });
+  function meAv(size) {
+    return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;overflow:hidden;background:none;display:flex">' + window.__nkAvatar.mine(size) + '</div>';
+  }
   function av(name, size, ic, f) {
     if (ic) return iconHTML(ic, size);
     var c = avColor(name), a = f && AVC[f];
@@ -307,7 +310,7 @@
     var head = document.getElementById('nkft-head'), tabs = document.getElementById('nkft'); inn = document.getElementById('nkfi');
     if (!head || !tabs || !inn) return;
     var myn = S.me ? S.me.name : '';
-    head.innerHTML = '<div class="row" style="margin-bottom:12px"><div style="flex:1"><div style="font-size:24px;font-weight:900;letter-spacing:-.5px">Arkadaşlar</div><div class="sub" id="nkft-sub"></div></div>' + (S.me && !S.needName ? '<button id="nkft-me" style="border-radius:50%">' + av(myn, 44) + '</button>' : '') + '</div>';
+    head.innerHTML = '<div class="row" style="margin-bottom:12px"><div style="flex:1"><div style="font-size:24px;font-weight:900;letter-spacing:-.5px">Arkadaşlar</div><div class="sub" id="nkft-sub"></div></div>' + (S.me && !S.needName ? '<button id="nkft-me" style="border-radius:50%">' + (window.__nkAvatar && window.__nkAvatar.mine ? meAv(44) : av(myn, 44)) + '</button>' : '') + '</div>';
     var me = document.getElementById('nkft-me'); if (me) me.onclick = function () { S.tab = 'arkadas'; render(); };
     if (loading) { tabs.style.display = 'none'; inn.innerHTML = skeleton(); return; }
     if (S.needName) { tabs.style.display = 'none'; return nameGate(inn); }
@@ -383,7 +386,7 @@
 
   function tabArk(inn) {
     var on = S.me.notify !== false;
-    inn.innerHTML = '<div class="card" style="text-align:center;padding:20px 14px"><div style="display:flex;justify-content:center">' + av(S.me.name, 76) + '</div><div style="font-weight:900;font-size:20px;margin-top:8px">' + esc(S.me.name) + '</div>' +
+    inn.innerHTML = '<div class="card" style="text-align:center;padding:20px 14px"><div style="display:flex;justify-content:center">' + (window.__nkAvatar && window.__nkAvatar.mine ? meAv(76) : av(S.me.name, 76)) + '</div><div style="font-weight:900;font-size:20px;margin-top:8px">' + esc(S.me.name) + '</div>' +
       '<div class="sub" style="margin-top:10px">Arkadaş kodun</div><div style="font-size:30px;font-weight:900;letter-spacing:6px;margin:2px 0 10px">' + esc(S.me.fcode) + '</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="b" id="nkf-copy">' + I('copy') + ' Kodu kopyala</button><button class="g" id="nkf-share">' + I('send') + ' Paylaş</button></div><div class="sub" style="margin-top:8px">Bu kodu arkadaşına ver. Kurtarma kodunu kimseye verme.</div></div>' +
       '<div class="sec"><span class="i">' + I('plus') + '</span>Arkadaş ekle</div><div class="card"><div style="display:flex;gap:8px"><input id="nkf-add" aria-label="Arkadaş kodu" placeholder="Arkadaşının kodu" maxlength="8" style="text-transform:uppercase;letter-spacing:3px;font-weight:800"><button class="b" id="nkf-addbtn" style="flex:none">Ekle</button></div></div>' +
