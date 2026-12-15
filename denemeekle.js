@@ -23,3 +23,28 @@
   }
   setInterval(clean, 5000); setTimeout(clean, 1500);
 })();
+
+/* Bekleyen kayıtlar: veritabanında bu hesaba (kurtarma koduna) özel bırakılmış denemeler alınır.
+   Kodda kişisel veri yok; veri sadece ilgili kodla çekilir ve çekilince sunucudan silinir. */
+(function () {
+  var busy = false;
+  function pull() {
+    if (busy || typeof appState === 'undefined' || !appState || !Array.isArray(appState.denemeler) || typeof saveState !== 'function') return;
+    var c = ''; try { c = localStorage.getItem('nk_code') || ''; } catch (e) {}
+    var k = window.__nkSbKey; if (!c || !k) return;
+    busy = true;
+    fetch('https://bswhmwgcytxitdhvvuok.supabase.co/rest/v1/rpc/nk_pending_take', { method: 'POST', headers: { apikey: k, Authorization: 'Bearer ' + k, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) })
+      .then(function (r) { if (!r.ok) throw new Error('x'); return r.json(); })
+      .then(function (arr) {
+        var n = 0;
+        (arr || []).forEach(function (it) {
+          if (it && it.kind === 'deneme' && it.payload && it.payload.id && !appState.denemeler.some(function (d) { return d.id === it.payload.id; })) { appState.denemeler.push(it.payload); n++; }
+        });
+        if (n) { saveState(); try { if (typeof renderDeneme === 'function') renderDeneme(); } catch (e) {} try { showToast(n + ' deneme eklendi'); } catch (e) {} }
+      })
+      .catch(function () {})
+      .then(function () { busy = false; });
+  }
+  setTimeout(pull, 4000); setInterval(pull, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pull(); });
+})();
