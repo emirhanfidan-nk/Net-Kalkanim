@@ -4812,6 +4812,7 @@ function getEstimatedTime(count) {
 let nkExamScope = 'all';
 try { nkExamScope = localStorage.getItem('nk_scope') || 'all'; } catch (e) {}
 function examOk(course) {
+    if (course === 'SÖZLÜK') return false; // Sözlük kelimeleri günlük tekrara/kampa karışmaz
     const m = nkExamScope || 'all';
     if (m === 'all') return true;
     const u = String(course || '').toLocaleUpperCase('tr-TR');
