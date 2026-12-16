@@ -50,7 +50,7 @@
     } catch (e) {}
     return d;
   }
-  window.__nkAvatar = { html: function (p, size) { return avatar(p, size, false).outerHTML; }, mine: function (size) { return avatar(load(), size, false).outerHTML; } };
+  window.__nkAvatar = { html: function (p, size) { return avatar(p, size, false).outerHTML; }, edit: function () { openEditor(); }, mine: function (size) { return avatar(load(), size, false).outerHTML; } };
   function save(p) { try { localStorage.setItem(LS, JSON.stringify(p)); } catch (e) {} }
 
   function el(tag, cls, text) {
@@ -266,18 +266,11 @@
 
     var frac = g ? Math.max(0.03, Math.min(1, (g.xp - g.from) / Math.max(1, g.to - g.from))) : 0;
     var top = el('div', 'flex items-center gap-4');
-    top.appendChild(ringAvatar(p, frac, g ? g.level : 0));
+    var lv = el('div', 'flex items-center justify-center font-extrabold shrink-0', g ? String(g.level) : '–');
+    lv.style.cssText = 'width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid #fde68a;color:#fff;font-size:22px';
+    top.appendChild(lv);
     var info = el('div', 'min-w-0 flex-1');
-    var nameRow = el('div', 'flex items-center gap-2');
-    nameRow.appendChild(el('h3', 'text-lg font-bold truncate', p.name));
-    var edit = el('button', 'text-[11px] font-semibold rounded-full px-2.5 py-1', 'Düzenle');
-    edit.type = 'button';
-    edit.style.cssText = 'background:rgba(255,255,255,.2);color:#fff';
-    edit.onclick = openEditor;
-    nameRow.appendChild(edit);
-    info.appendChild(nameRow);
-
-    var lvl = el('div', 'mt-1 text-sm font-bold');
+    var lvl = el('div', 'text-base font-bold');
     lvl.style.color = '#fde68a';
     lvl.textContent = g ? g.title + ' · Seviye ' + g.level : 'Öğrenci';
     info.appendChild(lvl);

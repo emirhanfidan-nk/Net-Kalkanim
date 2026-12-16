@@ -286,7 +286,7 @@
       rpc('nk_set_avatar', { p_code: code(), p_icon: p.icon || 'kalkan', p_grad: p.grad || 0, p_photo: ph || null }).then(function () { localStorage.setItem('nk_av_sent', sig); }).catch(function () {});
     } catch (e) {}
   }
-  window.addEventListener('nk-profile-saved', function () { pushAvatar(true); });
+  window.addEventListener('nk-profile-saved', function () { pushAvatar(true); try { var o = document.getElementById('nkf'); if (o && o.classList.contains('on')) render(); } catch (e) {} });
   function meAv(size) {
     return '<div class="av" style="width:' + size + 'px;height:' + size + 'px;overflow:hidden;background:none;display:flex">' + window.__nkAvatar.mine(size) + '</div>';
   }
@@ -386,7 +386,7 @@
 
   function tabArk(inn) {
     var on = S.me.notify !== false;
-    inn.innerHTML = '<div class="card" style="text-align:center;padding:20px 14px"><div style="display:flex;justify-content:center">' + (window.__nkAvatar && window.__nkAvatar.mine ? meAv(76) : av(S.me.name, 76)) + '</div><div style="font-weight:900;font-size:20px;margin-top:8px">' + esc(S.me.name) + '</div>' +
+    inn.innerHTML = '<div class="card" style="text-align:center;padding:20px 14px"><div style="display:flex;justify-content:center">' + (window.__nkAvatar && window.__nkAvatar.mine ? '<div id="nkf-myav" style="cursor:pointer;position:relative">' + meAv(76) + '<span style="position:absolute;right:-2px;bottom:-2px;background:#0d9488;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #fff">✎</span></div>' : av(S.me.name, 76)) + '</div><div style="font-weight:900;font-size:20px;margin-top:8px">' + esc(S.me.name) + '</div>' +
       '<div class="sub" style="margin-top:10px">Arkadaş kodun</div><div style="font-size:30px;font-weight:900;letter-spacing:6px;margin:2px 0 10px">' + esc(S.me.fcode) + '</div>' +
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="b" id="nkf-copy">' + I('copy') + ' Kodu kopyala</button><button class="g" id="nkf-share">' + I('send') + ' Paylaş</button></div><div class="sub" style="margin-top:8px">Bu kodu arkadaşına ver. Kurtarma kodunu kimseye verme.</div></div>' +
       '<div class="sec"><span class="i">' + I('plus') + '</span>Arkadaş ekle</div><div class="card"><div style="display:flex;gap:8px"><input id="nkf-add" aria-label="Arkadaş kodu" placeholder="Arkadaşının kodu" maxlength="8" style="text-transform:uppercase;letter-spacing:3px;font-weight:800"><button class="b" id="nkf-addbtn" style="flex:none">Ekle</button></div></div>' +
@@ -395,6 +395,7 @@
       '<div class="sec"><span class="i">' + I('gear') + '</span>Ayarlar</div><div class="card"><div class="row"><span style="font-size:24px">' + I('bell') + '</span><div style="flex:1"><div style="font-weight:800">Mesaj bildirimi</div><div class="sub">Ayarlar\'dan bildirim de açık olmalı</div></div><button id="nkf-nt" class="sw ' + (on ? 'on' : '') + '"></button></div></div>' +
       '<div class="card"><div style="font-weight:800;margin-bottom:8px">' + I('pen') + ' Görünen adın</div><div style="display:flex;gap:8px"><input id="nkf-name" maxlength="20" value="' + esc(S.me.name) + '"><button class="b" id="nkf-namebtn" style="flex:none">Kaydet</button></div></div>';
     document.getElementById('nkf-nt').onclick = async function (e) { var b = e.currentTarget, nv = !b.classList.contains('on'); try { await rpc('nk_notify_set', { p_code: code(), p_on: nv }); S.me.notify = nv; b.classList.toggle('on', nv); toast(nv ? 'Mesaj bildirimi açık' : 'Mesaj bildirimi kapalı'); } catch (x) { toast('Olmadı', true); } };
+    var mav = document.getElementById('nkf-myav'); if (mav) mav.onclick = function () { try { window.__nkAvatar.edit(); } catch (e) {} };
     document.getElementById('nkf-copy').onclick = function () { try { navigator.clipboard.writeText(S.me.fcode); toast('Kod kopyalandı'); } catch (e) { toast('Kopyalanamadı', true); } };
     document.getElementById('nkf-share').onclick = function () { var t = 'Net Kalkanım\'da beni ekle! Arkadaş kodum: ' + S.me.fcode + ' https://net-kalkanim.vercel.app'; if (navigator.share) navigator.share({ text: t }).catch(function () {}); else { try { navigator.clipboard.writeText(t); toast('Davet metni kopyalandı'); } catch (e) {} } };
     inn.querySelectorAll('.nkf-fm').forEach(function (b) { b.onclick = function () { S.view = { t: 'dm', f: b.dataset.f }; S.fresh = true; render(); }; });
