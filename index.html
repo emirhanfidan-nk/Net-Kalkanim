@@ -2825,7 +2825,7 @@ function nkShrinkThen(file, cb) {
     try {
         if (file.size > 1500000 && window.__nkEdit && window.__nkEdit.shrink) {
             showToast('Fotoğraf hazırlanıyor...');
-            window.__nkEdit.shrink(file, 2400).then(b => { if (b) cb(b); else { showToast('Bu fotoğraf açılamadı (biçimi desteklenmiyor olabilir). Ekran görüntüsü alıp onu dene.', true); } }, () => cb(file));
+            window.__nkEdit.shrink(file, 2400).then(b => { if (b) cb(b); else { showToast('Bu fotoğraf açılamadı (biçimi desteklenmiyor olabilir). Ekran görüntüsü alıp onu dene. (' + (window.__nkLastImg || '?') + ')', true); } }, () => cb(file));
             return;
         }
     } catch (e) {}

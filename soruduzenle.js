@@ -32,6 +32,8 @@
   }
   // Büyük (50 MP'ye kadar) telefon fotoğraflarını bellek yetmeden önce küçült
   async function shrink(file, max) {
+    window.__nkLastImg = (file && (file.type || 'bilinmeyen') + ', ' + Math.round((file.size || 0) / 1024) + ' KB') || '';
+    if (file && file.size === 0) return null;
     function fin(c) { return new Promise(function (r) { c.toBlob(r, 'image/jpeg', 0.9); }).then(function (bl) { c.width = c.height = 1; return bl; }); }
     var tries = [{}, { resizeWidth: max, resizeQuality: 'medium' }, { resizeWidth: 1600 }];
     if (window.createImageBitmap) {
@@ -56,12 +58,22 @@
       URL.revokeObjectURL(url);
       var b2 = await fin(c2); if (b2) return b2;
     } catch (e) {}
+    // Son yol: dosyayı veri adresi olarak okuyup <img> ile çöz (bazı telefonlarda nesne adresi çalışmıyor)
+    try {
+      var du = await new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(file); });
+      var im3 = new Image();
+      await new Promise(function (res, rej) { im3.onload = res; im3.onerror = rej; im3.src = du; });
+      var s3 = Math.min(1, max / Math.max(im3.naturalWidth, im3.naturalHeight)), c3 = document.createElement('canvas');
+      c3.width = Math.max(1, Math.round(im3.naturalWidth * s3)); c3.height = Math.max(1, Math.round(im3.naturalHeight * s3));
+      c3.getContext('2d').drawImage(im3, 0, 0, c3.width, c3.height);
+      var b3 = await fin(c3); if (b3) return b3;
+    } catch (e) {}
     return null;
   }
   function photo(source, maxPx, cb) {
     pickFile(source, function (f) {
       toast('Fotoğraf hazırlanıyor...');
-      shrink(f, 2200).then(function (b) { if (!b) return toast('Bu fotoğraf açılamadı. Ekran görüntüsü alıp onu dene ya da farklı bir fotoğraf seç.', true); cropFile(b, maxPx || 1280, cb); });
+      shrink(f, 2200).then(function (b) { if (!b) return toast('Bu fotoğraf açılamadı. Ekran görüntüsü alıp onu dene ya da farklı bir fotoğraf seç. (' + (window.__nkLastImg || '?') + ')', true); cropFile(b, maxPx || 1280, cb); });
     });
   }
 
