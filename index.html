@@ -5109,11 +5109,7 @@ function initCoursePicker() {
 }
 
 async function saveData() {
-    if (appState.authState === "trial" && (appState.questions.length + appState.notes.length) >= 20) {
-        showToast("Ücretsiz deneme limitine ulaştın! Tam sürüme geçmek için kodu gir.", true);
-        openCodeModal();
-        return;
-    }
+    // 20 soru deneme sınırı kaldırıldı (v182): herkes sınırsız ekleyebilir.
 
     const course = document.getElementById('q-course').value.trim();
 const topic = document.getElementById('q-topic').value.trim();
