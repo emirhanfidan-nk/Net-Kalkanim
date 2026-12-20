@@ -868,8 +868,8 @@ if(m.d)b.classList.add('dark-mode');}catch(e){}})();
   <p class="text-sm text-slate-500 mb-8 max-w-xs">Uygulamayı kullanmak için bir seçenek belirle</p>
 
   <div class="w-full max-w-xs space-y-3">
-    <button onclick="showLoginFields()" class="btn-cyber w-full bg-teal-600 hover:bg-teal-700 text-white py-3.5 font-semibold text-sm rounded-2xl shadow-md">Şifrem Var</button>
-    <button onclick="startTrial()" class="btn-cyber w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 font-semibold text-sm rounded-2xl shadow-md">Ücretsiz Dene <span class="opacity-80 font-normal">(20 Soru/Not)</span></button>
+    <button onclick="showLoginFields()" style="display:none" class="btn-cyber w-full bg-teal-600 hover:bg-teal-700 text-white py-3.5 font-semibold text-sm rounded-2xl shadow-md">Şifrem Var</button>
+    <button onclick="startTrial()" class="btn-cyber w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 font-semibold text-sm rounded-2xl shadow-md">Başla</button>
   </div>
 
   <a href="https://wa.me/905518224339" target="_blank" class="mt-6 text-xs font-semibold text-slate-400 underline underline-offset-2">Şifre Satın Al (WhatsApp'tan Ulaş)</a>
@@ -2477,8 +2477,12 @@ window.onload = async function() {
             document.getElementById('login-screen').style.display = 'flex';
             document.getElementById('login-fields').style.display = 'none';
         } else if (appState.authState === "trial") {
+            // Uygulama ücretsiz: deneme sürümündekiler otomatik tam sürüme geçer
+            appState.authState = "full";
+            try { localStorage.setItem('nk_auth', 'full'); localStorage.setItem('authorized', 'true'); } catch (e) {}
             document.getElementById('login-screen').style.display = 'none';
-            document.getElementById('btn-code-enter').classList.remove('hidden');
+            document.getElementById('btn-code-enter').classList.add('hidden');
+            try { saveSettings(); } catch (e) {}
         } else if (appState.authState === "full") {
             document.getElementById('login-screen').style.display = 'none';
             document.getElementById('btn-code-enter').classList.add('hidden');
@@ -2996,10 +3000,10 @@ function showLoginFields() {
 }
 
 async function startTrial() {
-    appState.authState = "trial";
+    appState.authState = "full";
     await saveSettings();
     document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('btn-code-enter').classList.remove('hidden');
+    document.getElementById('btn-code-enter').classList.add('hidden');
     if (!appState.hasSeenOnboarding) {
         showOnboarding();
     } else {
