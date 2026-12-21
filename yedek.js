@@ -483,6 +483,7 @@
     var code = normalize(input);
     if (code.length < 16) { showToast('Kod eksik görünüyor.', true); return false; }
     showToast('Yedek aranıyor...');
+    try { await waitLoaded(); } catch (e) {}
     var rows;
     try { rows = await rpc('nk_fetch', { p_code: code, p_since: null }); }
     catch (e) { showToast('Bağlantı kurulamadı. İnternetini kontrol et.', true); return false; }
@@ -575,9 +576,34 @@
       }
     } catch (e) {}
   }
+  /* Telefondaki kayıtlar (IndexedDB) gerçekten kaç tane? Uygulama yavaş açılırsa bellekteki liste boş görünebilir;
+     o durumda "veri silinmiş" sanılıp her açılışta baştan buluttan yükleme yapılmasın diye bunu doğrularız. */
+  function realLocalCount() {
+    return new Promise(function (res) {
+      try {
+        var n = 0, left = 2;
+        function done() { if (--left === 0) res(n); }
+        [STORE_NAMES.questions, STORE_NAMES.notes].forEach(function (name) {
+          var r = db.transaction(name, 'readonly').objectStore(name).count();
+          r.onsuccess = function () { n += r.result || 0; done(); };
+          r.onerror = function () { done(); };
+        });
+      } catch (e) { res(null); }
+    });
+  }
+  async function waitLoaded() {
+    var real = await realLocalCount();
+    if (!real) return;
+    for (var i = 0; i < 60; i++) {
+      var t = (appState.questions || []).length + (appState.notes || []).length;
+      if (t > 0) return;
+      await new Promise(function (r) { setTimeout(r, 500); });
+    }
+  }
   async function autoRestore() {
     try {
       if (typeof appState === 'undefined') return;
+      await waitLoaded();
       var total = (appState.questions || []).length + (appState.notes || []).length;
       var pend = false; try { pend = localStorage.getItem('nk_restore_pending') === '1'; } catch (e) {}
       if (pend && rawCode().length >= 16) {
