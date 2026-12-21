@@ -489,7 +489,7 @@
     rows = (rows || []).filter(function (r) { return !r.deleted; });
     if (!rows.length) { showToast('Bu kodla kayıtlı bir yedek bulunamadı.', true); return false; }
 
-    try { localStorage.setItem(LS_CODE, code); localStorage.setItem(LS_SHOWN, '1'); } catch (e) {}
+    try { localStorage.setItem(LS_CODE, code); localStorage.setItem(LS_SHOWN, '1'); localStorage.setItem('nk_restore_pending', '1'); } catch (e) {}
 
     var haveQ = {}, haveN = {}, haveA = {};
     try { ((window.__nkHoca && window.__nkHoca.getCache()) || []).forEach(function (x) { haveA[String(x.id)] = 1; }); } catch (e) {}
@@ -531,11 +531,12 @@
           console.warn('Kayıt geri yüklenemedi:', r.item_id, e);
         }
         n++;
-        if (n % 10 === 0) showToast('Geri yükleniyor: ' + n + '/' + total);
+        if (n % 5 === 0) showToast('Geri yükleniyor: ' + n + '/' + total);
       }
     }
-    await Promise.all([worker(), worker(), worker(), worker()]);
+    await Promise.all([worker(), worker(), worker(), worker(), worker(), worker(), worker(), worker()]);
     await saveSettings();
+    if (!failed) { try { localStorage.removeItem('nk_restore_pending'); } catch (e) {} }
 
     if (failed) showToast(failed + ' kayıt yüklenemedi. Kodu tekrar girerek eksikleri tamamlayabilirsin.', true);
     else showToast('Geri yükleme tamamlandı! Uygulama yenileniyor...');
@@ -578,6 +579,13 @@
     try {
       if (typeof appState === 'undefined') return;
       var total = (appState.questions || []).length + (appState.notes || []).length;
+      var pend = false; try { pend = localStorage.getItem('nk_restore_pending') === '1'; } catch (e) {}
+      if (pend && rawCode().length >= 16) {
+        try { if (sessionStorage.getItem('nk_resume_try')) return; sessionStorage.setItem('nk_resume_try', '1'); } catch (e) {}
+        showToast('Yarım kalan geri yükleme devam ediyor...');
+        await restoreFromCode(rawCode());
+        return;
+      }
       if (total > 0) return;
       try { if (sessionStorage.getItem('nk_auto_restore')) return; } catch (e) {}
 
