@@ -34,7 +34,7 @@
     clearTimeout(snapTimer);
     snapTimer = setTimeout(function () {
       var c = code(); if (!c || !S.since) return;
-      idb().then(function (db) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ me: S.me, friends: S.friends, groups: S.groups, shares: S.shares, gmsgs: S.gmsgs, dms: S.dms, greads: S.greads, since: S.since }, 'snap:' + c); }).catch(function () {});
+      idb().then(function (db) { var tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ blocks: S.blocks, me: S.me, friends: S.friends, groups: S.groups, shares: S.shares, gmsgs: S.gmsgs, dms: S.dms, greads: S.greads, since: S.since }, 'snap:' + c); }).catch(function () {});
     }, 2500);
   }
   function snapLoad() {
@@ -44,7 +44,7 @@
         var r = db.transaction('kv').objectStore('kv').get('snap:' + c);
         r.onsuccess = function () {
           var d = r.result; if (!d || S.since) return res(false);
-          S.me = S.me || d.me; S.friends = d.friends || []; S.groups = d.groups || []; S.shares = d.shares || {}; S.gmsgs = d.gmsgs || {}; S.dms = d.dms || {}; S.greads = d.greads || {}; S.since = d.since; res(true);
+          S.me = S.me || d.me; S.blocks = S.blocks || d.blocks || []; S.friends = d.friends || []; S.groups = d.groups || []; S.shares = d.shares || {}; S.gmsgs = d.gmsgs || {}; S.dms = d.dms || {}; S.greads = d.greads || {}; S.since = d.since; res(true);
         };
         r.onerror = function () { res(false); };
       });
@@ -58,7 +58,8 @@
     return S.me;
   }
   async function refreshLists() {
-    var r = await Promise.all([rpc('nk_friend_list', { p_code: code() }), rpc('nk_group_list', { p_code: code() })]);
+    var r = await Promise.all([rpc('nk_friend_list', { p_code: code() }), rpc('nk_group_list', { p_code: code() }), rpc('nk_block_list', { p_code: code() }).catch(function () { return null; })]);
+    if (r[2]) S.blocks = r[2];
     S.friends = r[0] || []; S.groups = r[1] || []; snapSave();
   }
   async function pullInbox() {
@@ -86,13 +87,19 @@
     if (sh) { var dd = sh.data || {}; return { id: id, mine: !sh.incoming, who: sh.sender || 'Arkadaş', body: (sh.kind === 'question' ? 'Soru' : 'Not') + ' · ' + (dd.course || '') + (dd.topic ? ' › ' + dd.topic : ''), share: sh }; }
     return null;
   }
+  /* ---------- Engelle / Şikâyet ---------- */
+  function isBlk(f) { return !!f && (S.blocks || []).some(function (b) { return b.fcode === f; }); }
+  function shBlk(x) { return !!x && !!x.incoming && isBlk(x.sf || (x.group_id ? '' : x.peer_fcode)); }
+  function shList() { return Object.keys(S.shares).map(function (k) { return S.shares[k]; }).filter(function (x) { return !shBlk(x); }); }
+  function gList(gid) { var a = S.gmsgs[gid] || {}; return Object.keys(a).map(function (k) { return a[k]; }).filter(function (m) { return m.mine || !isBlk(m.wf); }); }
+  function visMsgs(s) { return (s.msgs || []).filter(function (m) { return m.mine || !isBlk(m.wf); }); }
   function dmList(f) { return S.dms[f] ? Object.keys(S.dms[f]).map(function (k) { return S.dms[f][k]; }) : []; }
   function unreadDm(f) { var n = dmList(f).filter(function (m) { return !m.mine; }).length; return n - (S.seen['d' + f] || 0); }
   function unreadOf(s) { var n = (s.msgs || []).length + (s.incoming ? 1 : 0); return n - (S.seen[s.id] || 0); }
-  function unreadGroup(gid) { var a = S.gmsgs[gid] ? Object.keys(S.gmsgs[gid]).filter(function (k) { return !S.gmsgs[gid][k].mine; }).length : 0; return a - (S.seen['g' + gid] || 0); }
+  function unreadGroup(gid) { var a = gList(gid).filter(function (m) { return !m.mine; }).length; return a - (S.seen['g' + gid] || 0); }
   function totalUnread() {
     var n = 0;
-    Object.keys(S.shares).forEach(function (id) { var s = S.shares[id]; if (s.incoming || (s.msgs || []).length) { var u = unreadOf(s); if (u > 0) n += u; } });
+    shList().forEach(function (s) { if (s.incoming || (s.msgs || []).length) { var u = unreadOf(s); if (u > 0) n += u; } });
     Object.keys(S.gmsgs).forEach(function (g) { var u = unreadGroup(g); if (u > 0) n += u; });
     Object.keys(S.dms).forEach(function (f) { var u = unreadDm(f); if (u > 0) n += u; });
     return n;
@@ -318,7 +325,7 @@
     var cu = 0, su = 0;
     Object.keys(S.dms).forEach(function (f) { var u = unreadDm(f); if (u > 0) cu += u; });
     Object.keys(S.gmsgs).forEach(function (g) { var u = unreadGroup(g); if (u > 0) cu += u; });
-    Object.keys(S.shares).forEach(function (id) { var s = S.shares[id]; var u = unreadOf(s); if (u > 0 && (s.incoming || (s.msgs || []).length)) su += u; });
+    shList().forEach(function (s) { var u = unreadOf(s); if (u > 0 && (s.incoming || (s.msgs || []).length)) su += u; });
     var dot = function (n) { return n > 0 ? '<span class="dot" style="position:absolute;top:3px;right:10px">' + (n > 9 ? '9+' : n) + '</span>' : ''; };
     var TABS = [['sohbet', '' + I('chat') + '', 'Sohbet', cu, 'Arkadaşların ve gruplarınla yazış'], ['kutu', '' + I('question') + '', 'Sorular', su, 'Gönderilen ve gelen sorular, notlar'], ['arkadas', '' + I('user') + '', 'Kişiler', 0, 'Arkadaş ekle, kodunu paylaş'], ['grup', '' + I('users') + '', 'Gruplar', 0, 'Grup kur, üye ekle']];
     tabs.innerHTML = TABS.map(function (t) { return '<button class="tab ' + (S.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '" style="position:relative"><span style="display:block;font-size:22px;line-height:1.1">' + t[1] + '</span><span style="display:block;font-size:12px;margin-top:2px">' + t[2] + '</span>' + dot(t[3]) + '</button>'; }).join('');
@@ -340,14 +347,14 @@
   function convos() {
     var arr = [];
     S.friends.forEach(function (f) {
-      var l = dmList(f.fcode), ss = Object.keys(S.shares).map(function (k) { return S.shares[k]; }).filter(function (x) { return !x.group_id && x.peer_fcode === f.fcode; });
+      var l = dmList(f.fcode), ss = shList().filter(function (x) { return !x.group_id && x.peer_fcode === f.fcode; });
       var last = null, lt = 0;
       l.forEach(function (m) { var t = new Date(m.at).getTime(); if (t >= lt) { lt = t; last = '<span>' + msgPrev(m) + '</span>'; } });
       ss.forEach(function (x) { var t = new Date(x.created_at).getTime(); if (t >= lt) { lt = t; last = '<span>' + (x.kind === 'question' ? '' + I('question') + ' Soru' : '' + I('note') + ' Not') + '</span>'; } });
       arr.push({ v: { t: 'dm', f: f.fcode }, name: f.name, ic: '' + I('user') + '', last: last, at: lt, u: unreadDm(f.fcode) });
     });
     S.groups.forEach(function (g) {
-      var l = S.gmsgs[g.id] ? Object.keys(S.gmsgs[g.id]).map(function (k) { return S.gmsgs[g.id][k]; }) : [], ss = Object.keys(S.shares).map(function (k) { return S.shares[k]; }).filter(function (x) { return x.group_id === g.id; });
+      var l = gList(g.id), ss = shList().filter(function (x) { return x.group_id === g.id; });
       var last = null, lt = 0;
       l.forEach(function (m) { var t = new Date(m.at).getTime(); if (t >= lt) { lt = t; last = '<span>' + esc(m.who) + ': ' + msgPrev(m) + '</span>'; } });
       ss.forEach(function (x) { var t = new Date(x.created_at).getTime(); if (t >= lt) { lt = t; last = '<span>' + esc(x.sender) + ': ' + (x.kind === 'question' ? '' + I('question') + ' Soru' : '' + I('note') + ' Not') + '</span>'; } });
@@ -373,7 +380,7 @@
     return h;
   }
   function tabKutu(inn) {
-    var arr = Object.keys(S.shares).map(function (k) { return S.shares[k]; });
+    var arr = shList();
     arr.sort(function (a, b) { return lastAt(b) - lastAt(a); });
     if (!arr.length) { inn.innerHTML = empty('' + I('inbox') + '', 'Henüz soru yok', 'Arşivde bir sorunun yanındaki gönder butonuna bas, arkadaşına veya grubuna yolla.', null); return; }
     inn.innerHTML = arr.map(function (s) {
@@ -391,13 +398,16 @@
       '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="b" id="nkf-copy">' + I('copy') + ' Kodu kopyala</button><button class="g" id="nkf-share">' + I('send') + ' Paylaş</button></div><div class="sub" style="margin-top:8px">Bu kodu arkadaşına ver. Kurtarma kodunu kimseye verme.</div></div>' +
       '<div class="sec"><span class="i">' + I('plus') + '</span>Arkadaş ekle</div><div class="card"><div style="display:flex;gap:8px"><input id="nkf-add" aria-label="Arkadaş kodu" placeholder="Arkadaşının kodu" maxlength="8" style="text-transform:uppercase;letter-spacing:3px;font-weight:800"><button class="b" id="nkf-addbtn" style="flex:none">Ekle</button></div></div>' +
       '<div class="sec"><span class="i">' + I('user') + '</span>Arkadaşların <span class="pill">' + S.friends.length + '</span></div>' +
-      (S.friends.length ? S.friends.map(function (f) { return '<div class="card"><div class="row">' + av(f.name, 48, null, f.fcode) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">' + esc(f.name) + '</div><div class="sub"><span class="pill">✓ Arkadaşsınız</span> <span style="letter-spacing:2px">' + esc(f.fcode) + '</span></div></div><button class="b nkf-fm" data-f="' + esc(f.fcode) + '" style="flex:none">' + I('chat') + ' Mesaj</button></div></div>'; }).join('') : empty('' + I('user') + '', 'Henüz arkadaş yok', 'Yukarıdaki kutuya arkadaşının kodunu yaz.', null)) +
+      (S.friends.length ? S.friends.map(function (f) { return '<div class="card"><div class="row">' + av(f.name, 48, null, f.fcode) + '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">' + esc(f.name) + '</div><div class="sub"><span class="pill">✓ Arkadaşsınız</span> <span style="letter-spacing:2px">' + esc(f.fcode) + '</span></div></div><button class="b nkf-fm" data-f="' + esc(f.fcode) + '" style="flex:none">' + I('chat') + ' Mesaj</button><button class="g nkf-more" data-f="' + esc(f.fcode) + '" data-n="' + esc(f.name) + '" aria-label="Şikâyet et veya engelle" style="flex:none;padding:11px 12px">⋮</button></div></div>'; }).join('') : empty('' + I('user') + '', 'Henüz arkadaş yok', 'Yukarıdaki kutuya arkadaşının kodunu yaz.', null)) +
+      ((S.blocks || []).length ? '<div class="sec">⊘ Engellenenler</div>' + S.blocks.map(function (b) { return '<div class="card"><div class="row"><div style="flex:1;font-weight:700">' + esc(b.name) + '</div><button class="g nkf-unb" data-f="' + esc(b.fcode) + '">Engeli kaldır</button></div></div>'; }).join('') : '') +
       '<div class="sec"><span class="i">' + I('gear') + '</span>Ayarlar</div><div class="card"><div class="row"><span style="font-size:24px">' + I('bell') + '</span><div style="flex:1"><div style="font-weight:800">Mesaj bildirimi</div><div class="sub">Ayarlar\'dan bildirim de açık olmalı</div></div><button id="nkf-nt" class="sw ' + (on ? 'on' : '') + '"></button></div></div>' +
       '<div class="card"><div style="font-weight:800;margin-bottom:8px">' + I('pen') + ' Görünen adın</div><div style="display:flex;gap:8px"><input id="nkf-name" maxlength="20" value="' + esc(S.me.name) + '"><button class="b" id="nkf-namebtn" style="flex:none">Kaydet</button></div></div>';
     document.getElementById('nkf-nt').onclick = async function (e) { var b = e.currentTarget, nv = !b.classList.contains('on'); try { await rpc('nk_notify_set', { p_code: code(), p_on: nv }); S.me.notify = nv; b.classList.toggle('on', nv); toast(nv ? 'Mesaj bildirimi açık' : 'Mesaj bildirimi kapalı'); } catch (x) { toast('Olmadı', true); } };
     var mav = document.getElementById('nkf-myav'); if (mav) mav.onclick = function () { try { window.__nkAvatar.edit(); } catch (e) {} };
     document.getElementById('nkf-copy').onclick = function () { try { navigator.clipboard.writeText(S.me.fcode); toast('Kod kopyalandı'); } catch (e) { toast('Kopyalanamadı', true); } };
     document.getElementById('nkf-share').onclick = function () { var t = 'Net Kalkanım\'da beni ekle! Arkadaş kodum: ' + S.me.fcode + ' https://net-kalkanim.vercel.app'; if (navigator.share) navigator.share({ text: t }).catch(function () {}); else { try { navigator.clipboard.writeText(t); toast('Davet metni kopyalandı'); } catch (e) {} } };
+    inn.querySelectorAll('.nkf-more').forEach(function (b) { b.onclick = function () { personSheet(b.dataset.f, b.dataset.n); }; });
+    inn.querySelectorAll('.nkf-unb').forEach(function (b) { b.onclick = async function () { try { await rpc('nk_unblock', { p_code: code(), p_fcode: b.dataset.f }); await refreshLists(); render(); toast('Engel kalktı. Arkadaş olmak için kodunu tekrar ekle.'); } catch (e) { toast('Olmadı', true); } }; });
     inn.querySelectorAll('.nkf-fm').forEach(function (b) { b.onclick = function () { S.view = { t: 'dm', f: b.dataset.f }; S.fresh = true; render(); }; });
     document.getElementById('nkf-namebtn').onclick = async function () {
       var n = document.getElementById('nkf-name').value.trim(); if (!n) return;
@@ -538,7 +548,7 @@
     var m = findMsg(mid); if (!m || m.del) return;
     var p = document.getElementById('nkf-pick'), R = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥'];
     p.innerHTML = '<div><div class="grab"></div><div class="rxbar">' + R.map(function (e) { return '<button class="nkf-re" data-e="' + e + '" style="font-size:28px;padding:4px 6px">' + e + '</button>'; }).join('') + '</div>' +
-      acBtn('reply', '↩', 'Yanıtla') + (m.body ? acBtn('copy', '⧉', 'Kopyala') : '') + (m.img ? acBtn('view', I('search'), 'Fotoğrafı aç') : '') + (m.mine ? acBtn('del', I('trash'), 'Sil') : '') + '</div>';
+      acBtn('reply', '↩', 'Yanıtla') + (m.body ? acBtn('copy', '⧉', 'Kopyala') : '') + (m.img ? acBtn('view', I('search'), 'Fotoğrafı aç') : '') + (m.mine ? acBtn('del', I('trash'), 'Sil') : '') + (!m.mine && m.wf ? acBtn('report', '⚑', 'Şikâyet et') + acBtn('block', '⊘', 'Engelle') : '') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-re').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); react(mid, b.dataset.e); }; });
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
@@ -549,6 +559,8 @@
           rpc('nk_msg_delete', { p_code: code(), p_msg: mid }).then(function (r) { if (r && r.ok) { m.del = true; m.body = ''; m.img = null; return pullInbox().then(function () { S.keep = true; render(); toast('Mesaj silindi'); }); } toast('Silinemedi', true); }).catch(function () { toast('Silinemedi', true); });
           return;
         }
+        if (b.dataset.a === 'report') return reportSheet(m.wf, m.who, mid, m.body || (m.img ? '[fotoğraf]' : ''));
+        if (b.dataset.a === 'block') return blockSheet(m.wf, m.who);
         p.classList.remove('on');
         if (b.dataset.a === 'reply') { S.reply = { id: mid, who: m.mine ? 'Sen' : (m.who || 'Arkadaş'), text: (m.img ? '' + I('camera') + ' ' : '') + String(m.body || 'Fotoğraf').slice(0, 60) }; S.keep = true; render(); setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60); }
         else if (b.dataset.a === 'copy') { try { navigator.clipboard.writeText(m.body); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı', true); } }
@@ -562,15 +574,46 @@
     p.innerHTML = '<div><div class="grab"></div><b style="font-size:15px;display:block;margin-bottom:2px">' + (sh.kind === 'question' ? 'Soru' : 'Not') + '</b>' +
       (sh.incoming && !sh.added ? acBtn('add', I('plus'), 'Arşivime ekle', 1) : '') +
       (S.view && (S.view.t === 'dm' || S.view.t === 'group') ? acBtn('reply', '↩', 'Yanıtla') : '') +
-      acBtn('view', I('search'), 'Büyüt (çevir, kalem)') + acBtn('open', I('chat'), 'Yanıtlarıyla aç') + '</div>';
+      acBtn('view', I('search'), 'Büyüt (çevir, kalem)') + acBtn('open', I('chat'), 'Yanıtlarıyla aç') + (sh.incoming && shFrom(sh) ? acBtn('report', '⚑', 'Şikâyet et') + acBtn('block', '⊘', 'Engelle') : '') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
       b.onclick = function () {
+        if (b.dataset.a === 'report') return reportSheet(shFrom(sh), sh.sender, id, 'Gönderilen ' + (sh.kind === 'question' ? 'soru' : 'not'));
+        if (b.dataset.a === 'block') return blockSheet(shFrom(sh), sh.sender);
         p.classList.remove('on');
         if (b.dataset.a === 'add') addToArchive(sh);
         else if (b.dataset.a === 'reply') replyFromRow({ dataset: { s: id } });
         else if (b.dataset.a === 'view') openViewer((sh.data || {}).img);
         else { S.back = S.view; S.view = { t: 'share', id: id }; render(); }
+      };
+    });
+  }
+  function shFrom(sh) { return sh.sf || (sh.group_id ? '' : sh.peer_fcode); }
+  function sheet(html) { var p = document.getElementById('nkf-pick'); p.innerHTML = '<div><div class="grab"></div>' + html + '</div>'; p.classList.add('on'); return p; }
+  function personSheet(f, name) {
+    var p = sheet('<b style="font-size:15px">' + esc(name) + '</b>' + acBtn('report', '⚑', 'Şikâyet et') + acBtn('block', '⊘', 'Engelle'));
+    p.querySelectorAll('.nkf-ac').forEach(function (b) { b.onclick = function () { if (b.dataset.a === 'report') reportSheet(f, name, null, ''); else blockSheet(f, name); }; });
+  }
+  function reportSheet(f, name, msgId, snippet) {
+    var R = ['Küfür veya hakaret', 'Taciz veya rahatsız etme', 'Uygunsuz görsel/içerik', 'Spam', 'Telif ihlali', 'Başka bir şey'];
+    var p = sheet('<b style="font-size:15px">' + esc(name || 'Kullanıcı') + ' · neden şikâyet ediyorsun?</b>' + R.map(function (r, i) { return acBtn(String(i), '⚑', r); }).join(''));
+    p.querySelectorAll('.nkf-ac').forEach(function (b) {
+      b.onclick = async function () {
+        p.classList.remove('on');
+        try { var r = await rpc('nk_report', { p_code: code(), p_fcode: f, p_msg: msgId || null, p_reason: R[+b.dataset.a], p_detail: String(snippet || '').slice(0, 500) || null }); toast(r && r.ok ? 'Şikâyetin alındı, incelenecek' : 'Gönderilemedi', !(r && r.ok)); } catch (e) { toast('Gönderilemedi', true); }
+      };
+    });
+  }
+  function blockSheet(f, name) {
+    var p = sheet('<b style="font-size:15px">' + esc(name || 'Kullanıcı') + ' engellensin mi?</b><div class="sub" style="margin:6px 0">Arkadaşlıktan çıkar, sana mesaj veya soru gönderemez, gruplardaki mesajlarını görmezsin.</div>' + acBtn('yes', '⊘', 'Engelle') + acBtn('no', '✕', 'Vazgeç'));
+    p.querySelectorAll('.nkf-ac').forEach(function (b) {
+      b.onclick = async function () {
+        p.classList.remove('on'); if (b.dataset.a !== 'yes') return;
+        try {
+          var r = await rpc('nk_block', { p_code: code(), p_fcode: f }); if (!r || !r.ok) return toast('Engellenemedi', true);
+          await refreshLists(); if (S.view && (S.view.t === 'dm' || S.view.t === 'share')) { S.view = null; S.back = null; }
+          badge(); render(); toast('Engellendi');
+        } catch (e) { toast('Engellenemedi', true); }
       };
     });
   }
@@ -722,7 +765,7 @@
     if (s.kind === 'question' && d.answer) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(13,148,136,.16);color:#0d9488"><span>✓</span>Doğru cevabı göster</summary><div style="margin:6px 4px 0;font-size:16px;font-weight:800">' + fmt(d.answer) + '</div></details>';
     if (d.note_text || d.note_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(245,158,11,.18);color:#d97706"><span>' + I('note') + '</span>Çözümü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_text ? fmt(d.note_text) : '') + (d.note_img ? '<img class="qi" src="' + d.note_img + '">' : '') + '</div></details>';
     if (d.note_back || d.note_back_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(99,102,241,.16);color:#6366f1"><span>↻</span>Arka yüzü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_back ? fmt(d.note_back) : '') + (d.note_back_img ? '<img class="qi" src="' + d.note_back_img + '">' : '') + '</div></details>';
-    var smsgs = s.msgs || [], lm = null; smsgs.forEach(function (m) { if (m.mine && !m.del) lm = m; });
+    var smsgs = visMsgs(s), lm = null; smsgs.forEach(function (m) { if (m.mine && !m.del) lm = m; });
     if (lm) { var sr = S.sreads[s.id] || {}, sn = Object.keys(sr).filter(function (n) { return new Date(sr[n]) >= new Date(lm.at); }); smsgs = smsgs.map(function (m) { if (m !== lm) return m; var c = {}; for (var k in m) c[k] = m[k]; c.seenBy = sn.join(', '); return c; }); }
     h += '</div><div>' + chatHTML(smsgs) + '</div>';
     inn.innerHTML = h;
@@ -753,13 +796,13 @@
   function viewGroup(inn, foot, title) {
     var g = S.groups.filter(function (x) { return x.id === S.view.id; })[0]; if (!g) { S.view = null; return render(); }
     title.innerHTML = '<span style="display:inline-flex;align-items:center;gap:10px">' + av(g.name, 34, g.icon || 'i:group') + esc(g.name) + '</span>';
-    var msgs = S.gmsgs[g.id] ? Object.keys(S.gmsgs[g.id]).map(function (k) { return S.gmsgs[g.id][k]; }) : [];
+    var msgs = gList(g.id);
     S.seen['g' + g.id] = msgs.filter(function (m) { return !m.mine; }).length; saveSeen(); badge();
     var newest = msgs.reduce(function (a, m) { return Math.max(a, new Date(m.at).getTime()); }, 0);
     if (newest && S.gRead[g.id] !== newest) { S.gRead[g.id] = newest; rpc('nk_group_read', { p_code: code(), p_group: g.id }).catch(function () {}); }
     var lastMine = null; msgs.forEach(function (m) { if (m.mine) lastMine = m; });
     if (lastMine) { var gr = S.greads[g.id] || {}, seen = Object.keys(gr).filter(function (n) { return new Date(gr[n]) >= new Date(lastMine.at); }); msgs = msgs.map(function (m) { if (m !== lastMine) return m; var c = {}; for (var k in m) c[k] = m[k]; c.seenBy = seen.length ? seen.join(', ') : ''; return c; }); }
-    var gs = Object.keys(S.shares).map(function (k) { return S.shares[k]; }).filter(function (s) { return s.group_id === g.id; });
+    var gs = shList().filter(function (s) { return s.group_id === g.id; });
     var tl = timeline(msgs, gs);
     inn.innerHTML = tl.length ? chatHTML(tl) : '<div class="sub" style="text-align:center;margin-top:20px">Henüz mesaj yok.</div>';
     wireInn(inn); scrollEnd();
@@ -797,7 +840,7 @@
       '<div class="sub" style="margin:14px 0 8px">Grup ikonu</div><div style="display:flex;gap:6px;flex-wrap:wrap">' + ICON_KEYS.map(function (k) { return '<button class="nkf-gic" data-ic="i:' + k + '" style="' + sel(cur.icon === 'i:' + k) + '">' + iconHTML('i:' + k, 48) + '</button>'; }).join('') +
       '<button class="nkf-gic" id="nkf-gup" style="' + sel(isImg) + '">' + (isImg ? iconHTML(cur.icon, 48) : '<div class="av" style="width:48px;height:48px;background:rgba(128,128,128,.2);color:inherit;font-size:22px">' + I('image') + '</div>') + '</button></div><div class="sub" style="margin-top:6px">Sondaki kutu: galeriden kendi görselini yükle</div>' +
       '<button class="b" id="nkf-gsave" style="width:100%;margin-top:16px">Kaydet</button></div>' +
-      '<div class="card"><div style="font-weight:800;margin-bottom:6px">Üyeler (' + (g.members || []).length + ')</div>' + (g.members || []).map(function (m) { return '<div class="row" style="padding:6px 0">' + av(m.name, 40, null, m.fcode) + '<div style="flex:1;min-width:0;font-weight:700">' + esc(m.name) + (m.owner ? ' <span class="pill">Kurucu</span>' : '') + '</div>' + (g.owner && !m.owner ? '<button class="g nkf-rm" data-f="' + esc(m.fcode) + '" data-n="' + esc(m.name) + '" style="flex:none;color:#e11d48;padding:8px 12px">Çıkar</button>' : '') + '</div>'; }).join('') +
+      '<div class="card"><div style="font-weight:800;margin-bottom:6px">Üyeler (' + (g.members || []).length + ')</div>' + (g.members || []).map(function (m) { return '<div class="row" style="padding:6px 0">' + av(m.name, 40, null, m.fcode) + '<div style="flex:1;min-width:0;font-weight:700">' + esc(m.name) + (m.owner ? ' <span class="pill">Kurucu</span>' : '') + '</div>' + (g.owner && !m.owner ? '<button class="g nkf-rm" data-f="' + esc(m.fcode) + '" data-n="' + esc(m.name) + '" style="flex:none;color:#e11d48;padding:8px 12px">Çıkar</button>' : '') + (S.me && m.fcode !== S.me.fcode ? '<button class="g nkf-more" data-f="' + esc(m.fcode) + '" data-n="' + esc(m.name) + '" aria-label="Şikâyet et veya engelle" style="flex:none;padding:8px 12px">⋮</button>' : '') + '</div>'; }).join('') +
       (addable.length ? '<div class="sub" style="margin:14px 0 6px">Gruba ekle</div><div style="display:flex;gap:8px;flex-wrap:wrap">' + addable.map(function (f) { return '<button class="nkf-ga" data-f="' + esc(f.fcode) + '" style="padding:8px 14px 8px 8px;border-radius:26px;font-weight:700;font-size:14px;border:2px solid #0d9488;display:flex;align-items:center;gap:8px;min-height:46px">' + av(f.name, 30) + '＋ ' + esc(f.name) + '</button>'; }).join('') + '</div>' : '<div class="sub" style="margin-top:12px">Tüm arkadaşların zaten grupta.</div>') + '</div>' +
       '<button class="g" id="nkf-leave" style="color:#e11d48;width:100%">Gruptan ayrıl</button>';
     inn.innerHTML = h;
@@ -812,6 +855,7 @@
       var n = gn.value.trim(); if (!n) return toast('Grup adı boş olamaz', true);
       try { var r = await rpc('nk_group_update', { p_code: code(), p_group: g.id, p_name: n, p_icon: cur.icon }); if (!r.ok) return toast('Kaydedilemedi', true); S.gedit = null; await refreshLists(); toast('Grup güncellendi ✓'); render(); } catch (e) { toast('Kaydedilemedi', true); }
     };
+    inn.querySelectorAll('.nkf-more').forEach(function (b) { b.onclick = function () { personSheet(b.dataset.f, b.dataset.n); }; });
     inn.querySelectorAll('.nkf-ga').forEach(function (b) { b.onclick = async function () { try { await rpc('nk_group_add', { p_code: code(), p_group: g.id, p_fcodes: [b.dataset.f] }); await refreshLists(); toast('Üye eklendi ✓'); render(); } catch (e) { toast('Olmadı', true); } }; });
     inn.querySelectorAll('.nkf-rm').forEach(function (b) {
       var armed = false;
