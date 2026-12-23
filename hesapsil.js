@@ -35,7 +35,7 @@
   function add() {
     var tab = $('profile'); if (!tab || $('nk-hs-box')) return;
     var b = document.createElement('div'); b.id = 'nk-hs-box'; b.style.cssText = 'margin:18px 0 8px;text-align:center';
-    b.innerHTML = '<button id="nk-hs-btn" style="font-size:12px;font-weight:700;color:#e11d48;background:rgba(244,63,94,.1);padding:10px 16px;border-radius:12px">Hesabımı ve verilerimi sil</button>';
+    b.innerHTML = '<button id="nk-hs-btn" style="font-size:12px;font-weight:700;color:#e11d48;background:rgba(244,63,94,.1);padding:10px 16px;border-radius:12px">Hesabımı ve verilerimi sil</button><div style="margin-top:10px;font-size:11px;opacity:.7"><a href="gizlilik.html" style="text-decoration:underline">Gizlilik Politikası</a> · <a href="kosullar.html" style="text-decoration:underline">Kullanım Şartları</a></div>';
     tab.appendChild(b); b.querySelector('#nk-hs-btn').onclick = ask;
   }
   setInterval(add, 2000); setTimeout(add, 800);
