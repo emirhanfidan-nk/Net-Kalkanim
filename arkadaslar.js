@@ -66,8 +66,8 @@
     if (!code()) return;
     var r = await rpc('nk_inbox', { p_code: code(), p_since: S.since });
     var had = !!S.since; S.inNew = 0;
-    if (had) { S.inNew += (r.gmsgs || []).filter(function (m) { return !m.mine && !(S.gmsgs[m.group_id] || {})[m.id]; }).length + (r.dms || []).filter(function (m) { return !m.mine && !(S.dms[m.peer_fcode] || {})[m.id]; }).length + (r.shares || []).filter(function (x) { return x.incoming && !S.shares[x.id]; }).length; }
-    (r.shares || []).forEach(function (s) { S.shares[s.id] = s; });
+    if (had) { S.inNew += (r.gmsgs || []).filter(function (m) { return !m.mine && !(S.gmsgs[m.group_id] || {})[m.id]; }).length + (r.dms || []).filter(function (m) { return !m.mine && !(S.dms[m.peer_fcode] || {})[m.id]; }).length + (r.shares || []).filter(function (x) { return x.incoming && !x.del && !S.shares[x.id]; }).length; }
+    (r.shares || []).forEach(function (s) { if (s.del) delete S.shares[s.id]; else S.shares[s.id] = s; });
     S.sreads = {}; (r.sreads || []).forEach(function (x) { (S.sreads[x.share_id] = S.sreads[x.share_id] || {})[x.name] = x.at; });
     (r.gmsgs || []).forEach(function (m) { var a = S.gmsgs[m.group_id] = S.gmsgs[m.group_id] || {}; a[m.id] = m; });
     (r.dms || []).forEach(function (m) { var a = S.dms[m.peer_fcode] = S.dms[m.peer_fcode] || {}; a[m.id] = m; });
@@ -162,6 +162,7 @@
     var p = document.createElement('div'); p.id = 'nkf-pick'; document.body.appendChild(p);
     var onClick = function (e) {
       var t = e.target; if (!t || !t.closest) return;
+      var ds = t.closest('[data-delsh]'); if (ds) { e.stopPropagation(); askDelShare(ds.dataset.delsh); return; }
       var add = t.closest('[data-add]'); if (add) { e.stopPropagation(); var sh = S.shares[add.dataset.add]; if (sh) addToArchive(sh); return; }
       var rx = t.closest('.rx'); if (rx) { e.stopPropagation(); var p = rx.dataset.re.split('|'); reactSheet(p[0], p[1]); return; }
       if (t.tagName === 'IMG' && t.dataset.sh) { e.stopPropagation(); shareMenu(t.dataset.sh); return; }
@@ -468,7 +469,7 @@
       if (m.share) {
         var x = m.share, d = x.data || {};
         var inc = !!x.incoming, isQ = x.kind === 'question', nr = (x.msgs || []).length;
-        return '<div style="display:flex;justify-content:' + (inc ? 'flex-start' : 'flex-end') + ';margin:8px 0"><div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;width:82%;max-width:340px;margin:0;padding:10px 12px;border:0;border-radius:18px;border-' + (inc ? 'bottom-left' : 'bottom-right') + '-radius:6px;background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(99,102,241,.14));box-shadow:0 1px 3px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;width:30px;height:30px;border-radius:10px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">' + I(isQ ? 'question' : 'note') + '</span><div style="min-width:0;flex:1"><div style="font-weight:800;font-size:13px">' + (isQ ? 'Soru' : 'Not') + ' · ' + (inc ? esc(x.sender) : 'Sen') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(d.course) + ' › ' + esc(d.topic) + '</div></div></div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:120px;margin-top:8px;border-radius:12px">' : '') + '<div style="font-size:12.5px;opacity:.9;margin-top:6px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">' + sharePreview(x) + '</div>' + (inc && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px;width:100%">Arşivime ekle</button>' : (inc ? '<div class="sub" style="color:#0d9488;margin-top:6px">✓ Arşivine eklendi</div>' : '')) + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:#0d9488"><span>' + (nr ? nr + ' yanıt · ' : '') + 'Aç ›</span><span style="opacity:.6;font-weight:600">' + hhmm(x.created_at || Date.now()) + '</span></div></div></div>';
+        return '<div style="display:flex;justify-content:' + (inc ? 'flex-start' : 'flex-end') + ';margin:8px 0"><div class="card shcard" data-s="' + x.id + '" style="cursor:pointer;width:82%;max-width:340px;margin:0;padding:10px 12px;border:0;border-radius:18px;border-' + (inc ? 'bottom-left' : 'bottom-right') + '-radius:6px;background:linear-gradient(135deg,rgba(13,148,136,.16),rgba(99,102,241,.14));box-shadow:0 1px 3px rgba(0,0,0,.12)"><div style="display:flex;align-items:center;gap:8px"><span style="flex:none;width:30px;height:30px;border-radius:10px;background:#0d9488;color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px">' + I(isQ ? 'question' : 'note') + '</span><div style="min-width:0;flex:1"><div style="font-weight:800;font-size:13px">' + (isQ ? 'Soru' : 'Not') + ' · ' + (inc ? esc(x.sender) : 'Sen') + '</div><div class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(d.course) + ' › ' + esc(d.topic) + '</div></div></div>' + (d.img ? '<img class="chim" data-sh="' + x.id + '" src="' + d.img + '" style="max-height:120px;margin-top:8px;border-radius:12px">' : '') + '<div style="font-size:12.5px;opacity:.9;margin-top:6px;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden">' + sharePreview(x) + '</div>' + (inc && !x.added ? '<button class="b" data-add="' + x.id + '" style="margin-top:8px;width:100%">Arşivime ekle</button>' : (inc ? '<div class="sub" style="color:#0d9488;margin-top:6px">✓ Arşivine eklendi</div>' : '')) + '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px;font-weight:700;color:#0d9488"><span>' + (nr ? nr + ' yanıt · ' : '') + 'Aç ›</span>' + (inc ? '' : '<button type="button" data-delsh="' + x.id + '" style="color:#e11d48;font-weight:800;font-size:12px;padding:6px 10px;margin:-6px 0">' + I('trash') + ' Sil</button>') + '<span style="opacity:.6;font-weight:600">' + hhmm(x.created_at || Date.now()) + '</span></div></div></div>';
       }
       var q = m.reply_to ? findMsg(m.reply_to) : null;
       var quote = m.reply_to ? '<div class="nkq" data-q="' + m.reply_to + '" style="border-left:3px solid ' + (m.mine ? '#fff' : '#0d9488') + ';background:rgba(0,0,0,.12);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:11px;opacity:.9"><b>' + (q ? (q.mine ? 'Sen' : esc(q.who || 'Arkadaş')) : 'Mesaj') + '</b><div>' + (q && !q.del ? (q.img ? '' + I('camera') + ' ' : '') + esc(String(q.body || 'Fotoğraf').slice(0, 60)) : 'Silinmiş mesaj') + '</div></div>' : '';
@@ -575,10 +576,11 @@
     p.innerHTML = '<div><div class="grab"></div><b style="font-size:15px;display:block;margin-bottom:2px">' + (sh.kind === 'question' ? 'Soru' : 'Not') + '</b>' +
       (sh.incoming && !sh.added ? acBtn('add', I('plus'), 'Arşivime ekle', 1) : '') +
       (S.view && (S.view.t === 'dm' || S.view.t === 'group') ? acBtn('reply', '↩', 'Yanıtla') : '') +
-      acBtn('view', I('search'), 'Büyüt (çevir, kalem)') + acBtn('open', I('chat'), 'Yanıtlarıyla aç') + (sh.incoming && shFrom(sh) ? acBtn('report', '⚑', 'Şikâyet et') + acBtn('block', '⊘', 'Engelle') : '') + '</div>';
+      acBtn('view', I('search'), 'Büyüt (çevir, kalem)') + acBtn('open', I('chat'), 'Yanıtlarıyla aç') + (!sh.incoming ? acBtn('del', I('trash'), 'Sil') : '') + (sh.incoming && shFrom(sh) ? acBtn('report', '⚑', 'Şikâyet et') + acBtn('block', '⊘', 'Engelle') : '') + '</div>';
     p.classList.add('on');
     p.querySelectorAll('.nkf-ac').forEach(function (b) {
       b.onclick = function () {
+        if (b.dataset.a === 'del') return askDelShare(id);
         if (b.dataset.a === 'report') return reportSheet(shFrom(sh), sh.sender, id, 'Gönderilen ' + (sh.kind === 'question' ? 'soru' : 'not'));
         if (b.dataset.a === 'block') return blockSheet(shFrom(sh), sh.sender);
         p.classList.remove('on');
@@ -586,6 +588,19 @@
         else if (b.dataset.a === 'reply') replyFromRow({ dataset: { s: id } });
         else if (b.dataset.a === 'view') openViewer((sh.data || {}).img);
         else { S.back = S.view; S.view = { t: 'share', id: id }; render(); }
+      };
+    });
+  }
+  function askDelShare(id) {
+    var p = sheet('<b style="font-size:15px">Gönderi herkesten silinsin mi?</b><div class="sub" style="margin:6px 0">Sohbetten ve yanıtlarıyla birlikte kalkar. Arşivine ekleyen kişide kopyası kalır.</div>' + acBtn('yes', I('trash'), 'Herkesten sil') + acBtn('no', '✕', 'Vazgeç'));
+    p.querySelectorAll('.nkf-ac').forEach(function (b) {
+      b.onclick = async function () {
+        p.classList.remove('on'); if (b.dataset.a !== 'yes') return;
+        try {
+          var r = await rpc('nk_share_delete', { p_code: code(), p_share: id }); if (!r || !r.ok) return toast('Silinemedi', true);
+          delete S.shares[id]; if (S.view && S.view.t === 'share' && S.view.id === id) { S.view = S.back; S.back = null; S.fresh = true; }
+          snapSave(); badge(); render(); toast('Gönderi silindi');
+        } catch (e) { toast('Silinemedi', true); }
       };
     });
   }
@@ -759,6 +774,7 @@
     var newest = (s.msgs || []).length + ':' + (s.msgs && s.msgs.length ? s.msgs[s.msgs.length - 1].at : ''); if (S.sRead[s.id] !== newest) { S.sRead[s.id] = newest; rpc('nk_share_read', { p_code: code(), p_share: s.id }).catch(function () {}); }
     var h = '<div class="card"><div class="sub">' + esc(d.course) + ' › ' + esc(d.topic) + (s.incoming ? ' · ' + esc(s.sender) : '') + '</div>';
     if (s.incoming) h += '<div style="margin-top:8px">' + (s.added ? '<span class="sub" style="color:#0d9488">✓ Arşivine eklendi</span>' : '<button class="b" id="nkf-addarch">' + I('plus') + ' Arşivime ekle</button> <button class="g" id="nkf-editarch" style="margin-left:8px">' + I('pen') + ' Düzenleyip ekle</button>') + '</div>';
+    if (!s.incoming) h += '<div style="margin-top:8px"><button class="g" data-delsh="' + s.id + '" style="color:#e11d48">' + I('trash') + ' Gönderiyi sil</button></div>';
     if (d.text_question) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.text_question) + '</div>';
     if (isYz(d)) h += '<div style="font-size:14px">' + window.__nkSozluk.yazimHTML(d.note, d.note_back) + '</div>';
     else if (d.note) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.note) + '</div>';
