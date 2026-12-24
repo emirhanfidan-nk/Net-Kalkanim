@@ -54,6 +54,7 @@
       '@keyframes szPop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}' +
       '.sz-card{animation:szIn .3s cubic-bezier(.16,1,.3,1) both;transition:transform .12s,border-color .2s,background-color .2s}.sz-card:active{transform:scale(.985)}' +
       '.sz-btn{transition:transform .12s,filter .2s}.sz-btn:active{transform:scale(.95)}' +
+      '.sz-still .sz-card{animation:none}' +
       '.sz-modal{animation:szPop .22s cubic-bezier(.16,1,.3,1)}';
     document.head.appendChild(st);
   }
@@ -64,9 +65,10 @@
   var SEND = '<svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>';
   var TRASH = '<svg viewBox="0 0 24 24" fill="currentColor" width="15" height="15"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6zM19 4h-3.5l-1-1h-5l-1 1H5v2h14z"/></svg>';
 
-  function render() {
+  function render(still) {
     css(); ensureCourse();
     var r = $('sozluk-root'); if (!r) return;
+    r.classList.toggle('sz-still', still === true); // aynı ekranda güncellerken giriş animasyonu tekrar oynamasın
     var all = words().slice().sort(function (a, b) { return String(a.note).localeCompare(String(b.note), 'tr'); });
     var nq = norm(q);
     var list = nq ? all.filter(function (n) { return norm(n.note).indexOf(nq) >= 0 || norm(n.note_back).indexOf(nq) >= 0; }) : all;
@@ -95,7 +97,7 @@
         h += '<div class="sz-card" data-id="' + w.id + '" style="animation-delay:' + Math.min(i, 12) * 20 + 'ms;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1.5px solid ' + (op ? '#8b5cf6' : 'rgba(148,163,184,.35)') + ';background:' + (op ? 'rgba(124,58,237,.1)' : 'rgba(148,163,184,.09)') + ';color:var(--nk-ink,#0f172a);cursor:pointer">' +
           '<div style="font-weight:800;font-size:16px">' + esc(w.note) + '</div>' +
           (w.note_back ? '<div style="font-size:13px;font-weight:600;color:#64748b;margin-top:3px;line-height:1.45;white-space:pre-wrap">' + esc(w.note_back) + '</div>' : '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + (YZ() ? 'Not eklenmemiş' : 'Anlam eklenmemiş') + '</div>') +
-          (op ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="sz-btn sz-ed" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(20,184,166,.15);color:#0d9488">' + PEN + 'Düzenle</button><button class="sz-btn sz-del" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(244,63,94,.13);color:#e11d48">' + TRASH + 'Sil</button></div>' : '') +
+          (op ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="sz-btn sz-ed" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(20,184,166,.15);color:#0d9488">' + PEN + 'Düzenle</button><button class="sz-btn sz-snd" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(124,58,237,.15);color:#7c3aed">' + SEND + 'Gönder</button><button class="sz-btn sz-del" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(244,63,94,.13);color:#e11d48">' + TRASH + 'Sil</button></div>' : '') +
           '</div>';
       });
     }
@@ -105,9 +107,9 @@
     $('sz-add').onclick = function () { editor(null); };
     $('sz-gm').onclick = gemini;
     var qi = $('sz-q');
-    if (qi) qi.oninput = function () { q = qi.value; var pos = qi.selectionStart; render(); var n2 = $('sz-q'); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} } };
+    if (qi) qi.oninput = function () { q = qi.value; var pos = qi.selectionStart; render(true); var n2 = $('sz-q'); if (n2) { n2.focus(); try { n2.setSelectionRange(pos, pos); } catch (e) {} } };
     r.querySelectorAll('.sz-card[data-id]').forEach(function (c) {
-      c.onclick = function (e) { if (e.target.closest('button')) return; var id = +c.getAttribute('data-id'); openId = openId === id ? null : id; render(); };
+      c.onclick = function (e) { if (e.target.closest('button')) return; var id = +c.getAttribute('data-id'); openId = openId === id ? null : id; render(true); };
     });
     r.querySelectorAll('.sz-ed').forEach(function (b) { b.onclick = function () { editor(+b.getAttribute('data-id')); }; });
     r.querySelectorAll('.sz-snd').forEach(function (b) { b.onclick = function () { if (window.__nkFr) window.__nkFr.sendItem('note', +b.getAttribute('data-id')); else toast('Arkadaşlar yüklenmedi', true); }; });
@@ -116,7 +118,7 @@
         var id = +b.getAttribute('data-id');
         showCustomConfirm('Bu kelimeyi silmek istediğine emin misin?', async function () {
           appState.notes = appState.notes.filter(function (n) { return n.id !== id; });
-          await deleteNote(id); openId = null; render();
+          await deleteNote(id); openId = null; render(true);
           try { updateHomeStats(); } catch (e) {}
         });
       };
@@ -155,7 +157,7 @@
         if (r === 'dup') { toast('Bu kelime zaten sözlükte', true); return; }
         toast('Kelime eklendi ✓');
       }
-      s.ov.remove(); render();
+      s.ov.remove(); render(true);
     };
   }
 
