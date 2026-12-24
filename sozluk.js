@@ -10,6 +10,19 @@
   var YZ = function () { return mode === 'yazim'; };
 
   function $(id) { return document.getElementById(id); }
+  // Yazım kartının arka yüzü: "Yanlış yazılışı: X\nKural: Y" (eski serbest metinler kural sayılır)
+  function yzParse(t) {
+    t = String(t || '').trim();
+    var w = '', m = t.match(/^Yanlış yazılışı\s*:\s*([\s\S]*?)\s*(?:\.?\s*(?=Kural\s*:)|\n|$)/i);
+    if (m) { w = m[1].replace(/\.+$/, '').trim(); t = t.slice(m[0].length); }
+    return { w: w, r: t.replace(/^\s*Kural\s*:\s*/i, '').trim() };
+  }
+  function yzJoin(w, r) { return [w ? 'Yanlış yazılışı: ' + w : '', r ? 'Kural: ' + r : ''].filter(Boolean).join('\n'); }
+  function yzHTML(word, back) {
+    var p = yzParse(back);
+    function row(ic, label, val, color, bg, extra) { return '<div style="display:flex;gap:8px;align-items:baseline;margin-top:5px;padding:6px 10px;border-radius:10px;background:' + bg + '"><span style="flex:none;font-size:11px;font-weight:900;color:' + color + ';min-width:56px">' + ic + ' ' + label + '</span><span style="min-width:0;font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;' + (extra || '') + '">' + esc(val) + '</span></div>'; }
+    return row('✓', 'Doğru', word, '#059669', 'rgba(16,185,129,.16)') + (p.w ? row('✗', 'Yanlış', p.w, '#e11d48', 'rgba(244,63,94,.13)', 'text-decoration:line-through;text-decoration-color:#e11d48') : '') + (p.r ? row('ℹ', 'Kural', p.r, '#64748b', 'rgba(148,163,184,.16)') : '');
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function norm(s) {
     return String(s || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i').replace(/[şŞ]/g, 's').replace(/[ğĞ]/g, 'g').replace(/[üÜ]/g, 'u').replace(/[öÖ]/g, 'o').replace(/[çÇ]/g, 'c').replace(/\s+/g, ' ').trim();
@@ -94,9 +107,10 @@
         var L = String(w.note || '?').trim().charAt(0).toLocaleUpperCase('tr-TR');
         if (L !== last) { last = L; h += '<div style="margin:14px 0 6px;display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:9px;background:rgba(124,58,237,.15);color:#7c3aed;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center">' + esc(L) + '</span><span style="flex:1;height:1px;background:rgba(148,163,184,.3)"></span></div>'; }
         var op = openId === w.id;
+        var yz = YZ();
         h += '<div class="sz-card" data-id="' + w.id + '" style="animation-delay:' + Math.min(i, 12) * 20 + 'ms;padding:12px 14px;margin-bottom:8px;border-radius:16px;border:1.5px solid ' + (op ? '#8b5cf6' : 'rgba(148,163,184,.35)') + ';background:' + (op ? 'rgba(124,58,237,.1)' : 'rgba(148,163,184,.09)') + ';color:var(--nk-ink,#0f172a);cursor:pointer">' +
-          '<div style="font-weight:800;font-size:16px">' + esc(w.note) + '</div>' +
-          (w.note_back ? '<div style="font-size:13px;font-weight:600;color:#64748b;margin-top:3px;line-height:1.45;white-space:pre-wrap">' + esc(w.note_back) + '</div>' : '<div style="font-size:12px;color:#94a3b8;margin-top:3px">' + (YZ() ? 'Not eklenmemiş' : 'Anlam eklenmemiş') + '</div>') +
+          (yz ? '<div style="font-size:13px">' + yzHTML(w.note, w.note_back) + '</div>' : '<div style="font-weight:800;font-size:16px">' + esc(w.note) + '</div>') +
+          (yz ? '' : w.note_back ? '<div style="font-size:13px;font-weight:600;color:#64748b;margin-top:3px;line-height:1.45;white-space:pre-wrap">' + esc(w.note_back) + '</div>' : '<div style="font-size:12px;color:#94a3b8;margin-top:3px">Anlam eklenmemiş</div>') +
           (op ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="sz-btn sz-ed" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(20,184,166,.15);color:#0d9488">' + PEN + 'Düzenle</button><button class="sz-btn sz-snd" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(124,58,237,.15);color:#7c3aed">' + SEND + 'Gönder</button><button class="sz-btn sz-del" data-id="' + w.id + '" style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:10px;font-weight:800;font-size:12px;background:rgba(244,63,94,.13);color:#e11d48">' + TRASH + 'Sil</button></div>' : '') +
           '</div>';
       });
@@ -140,14 +154,15 @@
   function editor(id) {
     var cur = id ? words().find(function (n) { return n.id === id; }) : null;
     var s = sheet('<div style="font-weight:800;font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#7c3aed">' + BOOK + (cur ? 'Düzenle' : (YZ() ? 'Yeni yazım hatası' : 'Yeni kelime')) + '</div>' +
-      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'DOĞRU YAZIM' : 'KELİME') + '</label><input id="sz-w" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(cur ? cur.note : '') + '">' +
-      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'YANLIŞ YAZILIŞI / KURAL' : 'ANLAMI') + '</label><textarea id="sz-m" rows="3" maxlength="400" style="' + FIELD + ';margin:4px 0 14px;resize:none">' + esc(cur ? cur.note_back || '' : '') + '</textarea>' +
+      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? '✓ DOĞRU YAZIM' : 'KELİME') + '</label><input id="sz-w" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(cur ? cur.note : '') + '">' +
+      (YZ() ? '<label style="font-size:11px;font-weight:800;color:#e11d48">✗ YANLIŞ YAZILIŞI</label><input id="sz-x" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(yzParse(cur && cur.note_back).w) + '">' : '') +
+      '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'KURAL' : 'ANLAMI') + '</label><textarea id="sz-m" rows="3" maxlength="400" style="' + FIELD + ';margin:4px 0 14px;resize:none">' + esc(cur ? (YZ() ? yzParse(cur.note_back).r : cur.note_back || '') : '') + '</textarea>' +
       '<div style="display:flex;gap:8px"><button id="sz-c" style="flex:1;padding:12px;border-radius:14px;font-weight:800;background:#f1f5f9;color:#475569">Vazgeç</button><button id="sz-s" style="flex:1.4;padding:12px;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1)">Kaydet</button></div>');
     var w = s.box.querySelector('#sz-w'), m = s.box.querySelector('#sz-m');
     setTimeout(function () { try { w.focus(); } catch (e) {} }, 120);
     s.box.querySelector('#sz-c').onclick = function () { s.ov.remove(); };
     s.box.querySelector('#sz-s').onclick = async function () {
-      var wv = w.value.trim(), mv = m.value.trim();
+      var wv = w.value.trim(), mv = m.value.trim(), x = s.box.querySelector('#sz-x'); if (x) mv = yzJoin(x.value.trim(), mv);
       if (!wv) { toast('Önce kelimeyi yaz', true); return; }
       if (cur) {
         if (norm(wv) !== norm(cur.note) && words().some(function (n) { return n.id !== cur.id && norm(n.note) === norm(wv); })) { toast('Bu kelime zaten var', true); return; }
@@ -205,7 +220,7 @@
       var list = parseWords(s.box.querySelector('#sz-t').value);
       if (!list.length) { toast('Kelime bulamadım. Gemini cevabını yapıştırdığından emin ol.', true); return; }
       var ok = 0, dup = 0;
-      for (var i = 0; i < list.length; i++) { var r = await addWord(list[i].w, list[i].m); if (r === 'ok') ok++; else if (r === 'dup') dup++; }
+      for (var i = 0; i < list.length; i++) { var bk = list[i].m; if (YZ()) { var yp = yzParse(bk); bk = yzJoin(yp.w, yp.r); } var r = await addWord(list[i].w, bk); if (r === 'ok') ok++; else if (r === 'dup') dup++; }
       try { await saveSettings(); } catch (e) {}
       toast(ok + ' kelime eklendi' + (dup ? ', ' + dup + ' tanesi zaten vardı' : ''));
       s.ov.remove(); render();
@@ -223,5 +238,5 @@
     return true;
   }
   var n = 0, t = setInterval(function () { if (addBtn() || ++n > 40) clearInterval(t); }, 500);
-  window.__nkSozluk = { render: render };
+  window.__nkSozluk = { render: render, yazimHTML: yzHTML };
 })();

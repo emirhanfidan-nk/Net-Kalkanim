@@ -373,8 +373,9 @@
     }).join('');
     inn.querySelectorAll('[data-i]').forEach(function (e) { e.onclick = function () { S.view = c[+e.dataset.i].v; S.fresh = true; render(); }; });
   }
+  function isYz(d) { return d.course === 'SÖZLÜK' && d.wt === 'yazim' && !!window.__nkSozluk; }
   function sharePreview(s) {
-    var d = s.data || {}; var t = d.text_question || d.note || '';
+    var d = s.data || {}; if (isYz(d)) return window.__nkSozluk.yazimHTML(d.note, d.note_back); var t = d.text_question || d.note || '';
     var h = t ? fmt(String(t).slice(0, 140)) : (d.img ? '' + I('camera') + ' Görselli' : '');
     if (s.kind !== 'question' && d.note_back) h += '<div style="margin-top:5px;padding:5px 8px;border-radius:9px;background:rgba(13,148,136,.14);font-weight:700">' + fmt(String(d.note_back).slice(0, 160)) + '</div>';
     return h;
@@ -759,12 +760,13 @@
     var h = '<div class="card"><div class="sub">' + esc(d.course) + ' › ' + esc(d.topic) + (s.incoming ? ' · ' + esc(s.sender) : '') + '</div>';
     if (s.incoming) h += '<div style="margin-top:8px">' + (s.added ? '<span class="sub" style="color:#0d9488">✓ Arşivine eklendi</span>' : '<button class="b" id="nkf-addarch">' + I('plus') + ' Arşivime ekle</button> <button class="g" id="nkf-editarch" style="margin-left:8px">' + I('pen') + ' Düzenleyip ekle</button>') + '</div>';
     if (d.text_question) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.text_question) + '</div>';
-    if (d.note) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.note) + '</div>';
+    if (isYz(d)) h += '<div style="font-size:14px">' + window.__nkSozluk.yazimHTML(d.note, d.note_back) + '</div>';
+    else if (d.note) h += '<div style="margin-top:6px;font-size:14px">' + fmt(d.note) + '</div>';
     if (d.img) h += '<img class="qi" src="' + d.img + '">';
     var DS = 'display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;font-weight:800;font-size:13px;padding:9px 12px;border-radius:12px;margin-top:10px;';
     if (s.kind === 'question' && d.answer) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(13,148,136,.16);color:#0d9488"><span>✓</span>Doğru cevabı göster</summary><div style="margin:6px 4px 0;font-size:16px;font-weight:800">' + fmt(d.answer) + '</div></details>';
     if (d.note_text || d.note_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(245,158,11,.18);color:#d97706"><span>' + I('note') + '</span>Çözümü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_text ? fmt(d.note_text) : '') + (d.note_img ? '<img class="qi" src="' + d.note_img + '">' : '') + '</div></details>';
-    if (d.note_back || d.note_back_img) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(99,102,241,.16);color:#6366f1"><span>↻</span>Arka yüzü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_back ? fmt(d.note_back) : '') + (d.note_back_img ? '<img class="qi" src="' + d.note_back_img + '">' : '') + '</div></details>';
+    if (!isYz(d) && (d.note_back || d.note_back_img)) h += '<details class="nkdet"><summary style="' + DS + 'background:rgba(99,102,241,.16);color:#6366f1"><span>↻</span>Arka yüzü göster</summary><div style="margin:6px 4px 0;font-size:14px">' + (d.note_back ? fmt(d.note_back) : '') + (d.note_back_img ? '<img class="qi" src="' + d.note_back_img + '">' : '') + '</div></details>';
     var smsgs = visMsgs(s), lm = null; smsgs.forEach(function (m) { if (m.mine && !m.del) lm = m; });
     if (lm) { var sr = S.sreads[s.id] || {}, sn = Object.keys(sr).filter(function (n) { return new Date(sr[n]) >= new Date(lm.at); }); smsgs = smsgs.map(function (m) { if (m !== lm) return m; var c = {}; for (var k in m) c[k] = m[k]; c.seenBy = sn.join(', '); return c; }); }
     h += '</div><div>' + chatHTML(smsgs) + '</div>';
