@@ -47,10 +47,6 @@
     var a = $('nk-g-acts');
     if (busy) { a.innerHTML = '<div style="font-weight:800;color:#0d9488">Giriş yapılıyor...</div>'; return a; }
     a.appendChild(btn('nk-g-gbtn', 'Google ile devam et'));
-    var old = document.createElement('button'); old.id = 'nk-g-old'; old.textContent = 'Eski kurtarma kodum var';
-    old.style.cssText = 'margin-top:14px;font-size:12px;font-weight:700;color:#64748b;text-decoration:underline';
-    old.onclick = function () { if (window.__nkBackup) window.__nkBackup.askRestore(); };
-    a.appendChild(old);
     return a;
   }
   function open() { var g = $('nk-g-gate'); if (g) g.remove(); }
