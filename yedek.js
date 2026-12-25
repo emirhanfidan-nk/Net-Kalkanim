@@ -268,10 +268,6 @@
         // Tanıtım turu sürerken kod penceresi üstüne binmesin; tur bitince ilk yedekte gösterilir
         if (!localStorage.getItem(LS_SHOWN) && appState.hasSeenOnboarding) {
           localStorage.setItem(LS_SHOWN, '1');
-          storeCredential(code);
-          if (typeof showCustomConfirm === 'function') {
-            showCustomConfirm('Bulut yedek açıldı. Kurtarma kodun: ' + pretty(code) + ' — Bunu bir yere not al ya da ekran görüntüsü çek. Ayarlar bölümündeki Bulut Yedek kısmında da görebilirsin.', function () {});
-          }
         }
       } catch (e) {}
     } catch (e) {
@@ -706,15 +702,9 @@
         '</button>' +
         '<div id="nk-cloud-details" class="hidden px-4 pb-4 space-y-2">' +
           '<p id="nk-diag" class="text-[11px] text-slate-500"></p>' +
-          '<p class="text-[11px] font-semibold text-slate-500">Kurtarma Kodun</p>' +
-          '<div class="flex items-center gap-2">' +
-            '<code id="nk-cloud-code" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2 py-2 text-[11px] font-mono text-slate-700 text-center"></code>' +
-            '<button id="nk-cloud-copy" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-semibold rounded-lg">Kopyala</button>' +
-          '</div>' +
-          '<p class="text-[11px] text-slate-500">Bu kodu bir yere yaz. Telefon değişir ya da veriler silinirse bununla geri getirirsin. Tablet gibi ikinci bir cihazda da aynı kodla \'Kodla Geri Yükle\' dersen iki cihaz birbirini otomatik günceller. Kimseyle paylaşma.</p>' +
+          '<p class="text-[11px] text-slate-500">Verilerin Google hesabına bağlı olarak yedeklenir. Telefon değişirse aynı hesapla giriş yapman yeterli.</p>' +
           '<div class="flex gap-2">' +
             '<button id="nk-cloud-now" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 text-xs font-semibold rounded-lg">Şimdi Eşitle</button>' +
-            '<button id="nk-cloud-restore" class="flex-1 bg-emerald-50 border border-emerald-200 text-emerald-600 hover:bg-emerald-100 px-3 py-2 text-xs font-semibold rounded-lg">Kodla Geri Yükle</button>' +
           '</div>' +
         '</div>';
       list.insertBefore(d, list.lastElementChild);
@@ -724,20 +714,7 @@
         ch.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
         if (open) computeDiag();
       };
-      document.getElementById('nk-cloud-copy').onclick = function () {
-        copyText(pretty(getCode())).then(function (ok) { showToast(ok ? 'Kod kopyalandı.' : 'Kopyalanamadı, kodu elle yaz.', !ok); });
-      };
       document.getElementById('nk-cloud-now').onclick = function () { showToast('Eşitleniyor...'); pushAll().then(function () { return pullAll(); }); };
-      document.getElementById('nk-cloud-restore').onclick = function () { askCode(restoreFromCode); };
-    }
-    var ls = document.getElementById('login-screen');
-    if (ls && !document.getElementById('nk-login-restore')) {
-      var a = document.createElement('button');
-      a.id = 'nk-login-restore';
-      a.className = 'mt-4 text-xs font-semibold text-teal-600 underline underline-offset-2';
-      a.textContent = 'Kurtarma koduyla geri yükle';
-      a.onclick = function () { askCode(restoreFromCode); };
-      ls.appendChild(a);
     }
     updateStatus();
   }
@@ -784,5 +761,5 @@
     setTimeout(function () { location.reload(); }, 800);
     return true;
   }
-  window.__nkBackup = { switchTo: switchTo, pushAll: pushAll, pullAll: pullAll, restoreFromCode: restoreFromCode, getCode: getCode, autoRestore: autoRestore };
+  window.__nkBackup = { askRestore: function () { askCode(restoreFromCode); }, switchTo: switchTo, pushAll: pushAll, pullAll: pullAll, restoreFromCode: restoreFromCode, getCode: getCode, autoRestore: autoRestore };
 })();

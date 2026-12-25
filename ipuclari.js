@@ -8,7 +8,7 @@
     formul: ['Formüller', 'Formülleri derslere göre buradan bakabilirsin. Aklında tutmak istediğin formülü "Tekrara ekle" ile kartlarına katabilirsin.'],
     arkadas: ['Arkadaşlar', 'Arkadaşlarınla yazışabilir, birbirinize soru ve not gönderebilirsiniz. Gelen bir soruyu beğenirsen kendi arşivine ekleyebilirsin.'],
     deneme: ['Denemeler', 'Girdiğin deneme netlerinin zamanla nasıl değiştiğini grafikte görebilirsin. Yanlış yaptığın soruları da buradan tekrara ekleyebilirsin.'],
-    profile: ['Ayarlar', 'Adını, temayı ve bildirimleri buradan değiştirebilirsin. Kurtarma kodunu bir yere not etmeyi unutma, telefonunu değiştirirsen verilerini onunla geri alabilirsin.']
+    profile: ['Ayarlar', 'Adını, temayı ve bildirimleri buradan değiştirebilirsin. Telefonunu değiştirirsen aynı Google hesabıyla giriş yapman yeterli.']
   };
   function seen() { try { return JSON.parse(localStorage.getItem('nk_tips') || '{}') || {}; } catch (e) { return {}; } }
   function blocked() {
