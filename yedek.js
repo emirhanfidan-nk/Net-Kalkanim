@@ -772,5 +772,17 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 
-  window.__nkBackup = { pushAll: pushAll, pullAll: pullAll, restoreFromCode: restoreFromCode, getCode: getCode, autoRestore: autoRestore };
+  // Google girişiyle başka yedeğe geçiş: eşitleme durumu sıfırlanır ki telefondaki kayıtlar yeni hesaba da yüklensin
+  async function switchTo(code) {
+    clearTimeout(pushTimer);
+    for (var i = 0; i < 40 && (running || pulling); i++) await new Promise(function (r) { setTimeout(r, 500); });
+    var rows;
+    try { rows = await rpc('nk_fetch', { p_code: code, p_since: null }); } catch (e) { showToast('Bağlantı kurulamadı. İnternetini kontrol et.', true); return false; }
+    try { [LS_STATE, 'nk_pull_since', 'nk_fr_name', 'nk_av_sent'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    if ((rows || []).some(function (r) { return !r.deleted; })) return restoreFromCode(code);
+    try { localStorage.setItem(LS_CODE, code); } catch (e) {}
+    setTimeout(function () { location.reload(); }, 800);
+    return true;
+  }
+  window.__nkBackup = { switchTo: switchTo, pushAll: pushAll, pullAll: pullAll, restoreFromCode: restoreFromCode, getCode: getCode, autoRestore: autoRestore };
 })();
