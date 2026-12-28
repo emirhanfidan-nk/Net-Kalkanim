@@ -58,13 +58,50 @@
     } finally { clearTimeout(timer); }
   }
 
-  /* ---------- Sözlük ---------- */
-  function word(kind, term) {
-    var p = kind === 'yazim'
-      ? 'Türkçe yazım kılavuzuna (TDK) göre aşağıdaki ifadeyi incele. İfade doğru ya da yanlış yazılmış olabilir. Yalnızca JSON ver: {"dogru":"TDK\'ye göre doğru yazımı","yanlis":"sık yapılan yanlış yazımı","kural":"en fazla 1-2 kısa cümlelik yazım kuralı ya da açıklama"}. Emin olamıyorsan ya da böyle bir kelime yoksa {"bulunamadi":true} ver; uydurma.'
-      : 'Aşağıdaki Türkçe kelime ya da deyimin anlamını YKS öğrencisine açıkla. Yalnızca JSON ver: {"kelime":"doğru yazımı","anlam":"kısa ve net anlamı, en fazla 2 cümle; birden fazla yaygın anlamı varsa 1) 2) diye ver"}. Böyle bir kelime yoksa ya da emin değilsen {"bulunamadi":true} ver; uydurma.';
-    return ask([{ text: p + '\nİfade: ' + JSON.stringify(term) }], 15000);
+  /* ---------- Sözlük (TDK ile doğrulamalı) ---------- */
+  function low(s) { return String(s || '').toLocaleLowerCase('tr-TR').trim(); }
+  async function tdk(term) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 8000);
+    try {
+      var r = await fetch('api/tdk?q=' + encodeURIComponent(low(term)), { signal: ctl.signal, cache: 'no-store' });
+      if (!r.ok) return null;
+      var j = await r.json();
+      return typeof j.found === 'boolean' ? j : null;
+    } catch (e) { return null; } finally { clearTimeout(timer); }
   }
+  var NO = 'Yalnızca JSON ver. Emin olamıyorsan ya da böyle bir kelime yoksa {"bulunamadi":true} ver; uydurma.';
+  async function meaning(term) {
+    var t = await tdk(term);
+    // TDK'de varsa anlam doğrudan TDK'den gelir
+    if (t && t.found && t.anlamlar.length) {
+      var a = t.anlamlar.length > 1 ? t.anlamlar.map(function (x, i) { return (i + 1) + ') ' + x; }).join(' ') : t.anlamlar[0];
+      return { kelime: t.madde, anlam: a, tdk: true };
+    }
+    var r = await ask([{ text: 'Aşağıdaki Türkçe kelime ya da deyimin anlamını YKS öğrencisine açıkla: {"kelime":"doğru yazımı","anlam":"kısa ve net anlamı, en fazla 2 cümle"}. ' + NO + '\nİfade: ' + JSON.stringify(term) }], 15000);
+    if (r) r.tdk = false;
+    return r;
+  }
+  async function spelling(term) {
+    var r = await ask([{ text: 'TDK yazım kılavuzuna göre aşağıdaki ifadeyi incele. Doğru ya da yanlış yazılmış olabilir: {"dogru":"doğru yazımı","yanlis":"sık yapılan yanlış yazımı","kural":"en fazla 1-2 kısa cümlelik kural"}. ' + NO + '\nİfade: ' + JSON.stringify(term) }], 15000);
+    var d = r && !r.bulunamadi ? low(r.dogru) : '', y = r && !r.bulunamadi ? low(r.yanlis) : '';
+    var forms = [low(term), d, y].filter(function (x, i, l) { return x && l.indexOf(x) === i; });
+    // boşluklu bir ifadenin bitişik hali de denenir
+    forms.slice().forEach(function (f) { var j = f.replace(/ /g, ''); if (forms.indexOf(j) < 0) forms.push(j); });
+    var res = await Promise.all(forms.map(tdk));
+    var found = forms.filter(function (f, i) { return res[i] && res[i].found; });
+    if (found.length !== 1) { if (r) r.tdk = false; return r; }
+    var ok = found[0];
+    if (r && !r.bulunamadi && d === ok) { r.tdk = true; return r; }
+    // Gemini TDK ile çelişti: doğrusunu vererek yeniden sor
+    var wrong = forms.filter(function (f) { return f !== ok && (f === y || f === d || f === low(term)); })[0] || '';
+    var k = '';
+    try {
+      var r2 = await ask([{ text: 'TDK sözlüğüne göre doğru yazım "' + ok + '"' + (wrong ? ', "' + wrong + '" yanlıştır' : '') + '. Bunu açıklayan yazım kuralını en fazla 1-2 kısa cümleyle yaz: {"kural":"..."}. Yalnızca JSON ver.' }], 12000);
+      k = String((r2 && r2.kural) || '');
+    } catch (e) {}
+    return { dogru: ok, yanlis: wrong, kural: k || 'TDK sözlüğünde "' + ok + '" biçiminde geçer.', tdk: true };
+  }
+  function word(kind, term) { return kind === 'yazim' ? spelling(term) : meaning(term); }
 
   /* ---------- Fotoğraftan ders / konu ---------- */
   var seq = 0, lastAuto = { c: '', t: '' };

@@ -175,9 +175,9 @@
         if (!r || r.bulunamadi || !mt2) toast('Gemini bu kelimeyi bulamadı. Yazımını kontrol et.', true);
         else {
           if (nw) w.value = nw.slice(0, 60);
-          if (x && r.yanlis && norm2(r.yanlis) !== norm2(w.value)) x.value = String(r.yanlis).slice(0, 60);
+          if (x) x.value = r.yanlis && norm2(r.yanlis) !== norm2(w.value) ? String(r.yanlis).slice(0, 60) : '';
           m.value = mt2.slice(0, 400);
-          toast('Dolduruldu. Kontrol edip Kaydet\'e bas.');
+          toast(r.tdk ? 'TDK sözlüğüne göre dolduruldu ✓' : 'TDK\'den doğrulayamadım. Kaydetmeden kontrol et.', !r.tdk);
         }
       } catch (e) { toast(e.message || 'Gemini çalışmadı', true); }
       ai.innerHTML = old; ai.disabled = false; save.disabled = false;
