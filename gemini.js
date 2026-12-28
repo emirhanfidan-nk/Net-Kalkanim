@@ -91,15 +91,14 @@
     var found = forms.filter(function (f, i) { return res[i] && res[i].found; });
     if (found.length !== 1) { if (r) r.tdk = false; return r; }
     var ok = found[0];
-    if (r && !r.bulunamadi && d === ok) { r.tdk = true; return r; }
-    // Gemini TDK ile çelişti: doğrusunu vererek yeniden sor
-    var wrong = forms.filter(function (f) { return f !== ok && (f === y || f === d || f === low(term)); })[0] || '';
-    var k = '';
-    try {
-      var r2 = await ask([{ text: 'TDK sözlüğüne göre doğru yazım "' + ok + '"' + (wrong ? ', "' + wrong + '" yanlıştır' : '') + '. Bunu açıklayan yazım kuralını en fazla 1-2 kısa cümleyle yaz: {"kural":"..."}. Yalnızca JSON ver.' }], 12000);
-      k = String((r2 && r2.kural) || '');
-    } catch (e) {}
-    return { dogru: ok, yanlis: wrong, kural: k || 'TDK sözlüğünde "' + ok + '" biçiminde geçer.', tdk: true };
+    var wrong = [y, d, low(term)].concat(forms).filter(function (f) { return f && f !== ok; })[0] || '';
+    // Kural açıklaması Gemini'den alınmaz: TDK sonucuyla çelişebiliyor
+    return { dogru: ok, yanlis: wrong, kural: rule(ok, wrong), tdk: true };
+  }
+  function rule(ok, wrong) {
+    var same = wrong && ok.replace(/ /g, '') === wrong.replace(/ /g, '');
+    if (same) return 'TDK\'ye göre ' + (ok.indexOf(' ') >= 0 ? 'ayrı' : 'bitişik') + ' yazılır: "' + ok + '".';
+    return 'TDK sözlüğünde doğrusu "' + ok + '"' + (wrong ? '; "' + wrong + '" yanlıştır.' : '.');
   }
   function word(kind, term) { return kind === 'yazim' ? spelling(term) : meaning(term); }
 
