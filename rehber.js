@@ -73,9 +73,9 @@
     if (q.userRecallStatus) C.rated = true;
     if (C.rated) C.st = 'end';
     if (C.st === 'home') {
-      var b = $('red-question-count'); b = b && b.closest('button');
+      var b = $('nk-tur-go'); if (!vis(b)) { b = $('red-question-count'); b = b && b.closest('button'); }
       if (!vis(b)) { try { switchTab('home'); } catch (e) {} hide(); return; }
-      show(); place(b, 'İlk kartın hazır', 'Bugün tekrar etmen gereken kartlar burada bekler. Şimdi örnek bir biyoloji sorusunu çözelim. Soruları Başlat\'a dokunabilirsin.');
+      show(); place(b, 'İlk kartın hazır', 'Bugün tekrar etmen gereken kartlar burada bekler. Şimdi örnek bir biyoloji sorusunu çözelim. Başla\'ya dokunabilirsin.');
     } else if (C.st === 'choice') {
       var ch = $('choice-btn-A') && $('choice-btn-A').parentElement;
       if (!vis(ch)) { hide(); return; }

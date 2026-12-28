@@ -5295,7 +5295,11 @@ function startReview(mode, boxColor = 'red', specificItem = null, isArchiveMode 
     }
 
     if (boxColor === 'red') {
-        if (mode === 'questions') {
+        if (window.__nkTur) {
+            // Günlük tur (tur.js): yığının bugüne düşen bölümü
+            currentReviewQueue = window.__nkTur.queue(mode);
+            if (currentReviewQueue.length) currentReviewMode = window.__nkTur.modeOf(currentReviewQueue[0]);
+        } else if (mode === 'questions') {
             currentReviewQueue = appState.questions.filter(q => 
                 q.nextReview && q.nextReview <= todayStr &&
                 appState.selectedCourses.includes(q.course) && examOk(q.course) && 
@@ -5312,7 +5316,7 @@ function startReview(mode, boxColor = 'red', specificItem = null, isArchiveMode 
         }
 
         if (currentReviewQueue.length === 0) {
-            showToast("Bugün tekrar edilecek " + (mode === 'questions' ? "soru" : "not") + " bulunmuyor!", true);
+            showToast("Bugün tekrar edilecek " + (mode === 'questions' ? "soru" : mode === 'notes' ? "not" : "kart") + " bulunmuyor!", true);
             return;
         }
 
@@ -5457,6 +5461,8 @@ function renderReviewItem() {
     }
 
     const item = currentReviewQueue[currentReviewIndex];
+    // Karışık turda her kart kendi türüyle gösterilir
+    if (window.__nkTur && currentBoxColor === 'red' && !isCampMode && !currentArchiveMode && item) currentReviewMode = window.__nkTur.modeOf(item);
     if (reviewIntroPending) {
         reviewIntroPending = false;
         // Günlük tekrarda direkt ilk karta geçilir; sadece kampta kısa giriş gösterilir
