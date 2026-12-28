@@ -27,6 +27,7 @@
   function norm(s) {
     return String(s || '').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g, 'i').replace(/[şŞ]/g, 's').replace(/[ğĞ]/g, 'g').replace(/[üÜ]/g, 'u').replace(/[öÖ]/g, 'o').replace(/[çÇ]/g, 'c').replace(/\s+/g, ' ').trim();
   }
+  function norm2(s) { return String(s || '').toLocaleLowerCase('tr-TR').trim(); } // harf farkını korur
   function toast(m, err) { try { showToast(m, !!err); } catch (e) {} }
   function words() { return (appState.notes || []).filter(function (n) { return n.course === COURSE && mt(n) === mode; }); }
   function allWords() { return (appState.notes || []).filter(function (n) { return n.course === COURSE; }); }
@@ -155,11 +156,32 @@
     var cur = id ? words().find(function (n) { return n.id === id; }) : null;
     var s = sheet('<div style="font-weight:800;font-size:17px;margin-bottom:12px;display:flex;align-items:center;gap:8px;color:#7c3aed">' + BOOK + (cur ? 'Düzenle' : (YZ() ? 'Yeni yazım hatası' : 'Yeni kelime')) + '</div>' +
       '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? '✓ DOĞRU YAZIM' : 'KELİME') + '</label><input id="sz-w" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(cur ? cur.note : '') + '">' +
+      (window.__nkGemini && window.__nkGemini.has() ? '<button type="button" id="sz-ai" class="sz-btn" style="width:100%;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border-radius:12px;font-weight:800;font-size:13px;color:#7c3aed;background:rgba(124,58,237,.12);margin:0 0 12px">' + SPARK + 'Gemini ile doldur</button>' : '') +
       (YZ() ? '<label style="font-size:11px;font-weight:800;color:#e11d48">✗ YANLIŞ YAZILIŞI</label><input id="sz-x" maxlength="60" style="' + FIELD + ';margin:4px 0 12px" value="' + esc(yzParse(cur && cur.note_back).w) + '">' : '') +
       '<label style="font-size:11px;font-weight:800;color:#64748b">' + (YZ() ? 'KURAL' : 'ANLAMI') + '</label><textarea id="sz-m" rows="3" maxlength="400" style="' + FIELD + ';margin:4px 0 14px;resize:none">' + esc(cur ? (YZ() ? yzParse(cur.note_back).r : cur.note_back || '') : '') + '</textarea>' +
       '<div style="display:flex;gap:8px"><button id="sz-c" style="flex:1;padding:12px;border-radius:14px;font-weight:800;background:#f1f5f9;color:#475569">Vazgeç</button><button id="sz-s" style="flex:1.4;padding:12px;border-radius:14px;font-weight:800;color:#fff;background:linear-gradient(135deg,#7c3aed,#6366f1)">Kaydet</button></div>');
     var w = s.box.querySelector('#sz-w'), m = s.box.querySelector('#sz-m');
     setTimeout(function () { try { w.focus(); } catch (e) {} }, 120);
+    var ai = s.box.querySelector('#sz-ai');
+    if (ai) ai.onclick = async function () {
+      var term = w.value.trim(), x = s.box.querySelector('#sz-x');
+      if (!term && x) term = x.value.trim();
+      if (!term) { toast('Önce kelimeyi yaz', true); return; }
+      var old = ai.innerHTML, save = s.box.querySelector('#sz-s'), yz = YZ(); ai.disabled = true; save.disabled = true; ai.textContent = 'Gemini bakıyor…';
+      try {
+        var r = await window.__nkGemini.word(yz ? 'yazim' : 'anlam', term);
+        if (!s.ov.isConnected) return;
+        var nw = r && String((yz ? r.dogru : r.kelime) || '').trim(), mt2 = r && String((yz ? r.kural : r.anlam) || '').trim();
+        if (!r || r.bulunamadi || !mt2) toast('Gemini bu kelimeyi bulamadı. Yazımını kontrol et.', true);
+        else {
+          if (nw) w.value = nw.slice(0, 60);
+          if (x && r.yanlis && norm2(r.yanlis) !== norm2(w.value)) x.value = String(r.yanlis).slice(0, 60);
+          m.value = mt2.slice(0, 400);
+          toast('Dolduruldu. Kontrol edip Kaydet\'e bas.');
+        }
+      } catch (e) { toast(e.message || 'Gemini çalışmadı', true); }
+      ai.innerHTML = old; ai.disabled = false; save.disabled = false;
+    };
     s.box.querySelector('#sz-c').onclick = function () { s.ov.remove(); };
     s.box.querySelector('#sz-s').onclick = async function () {
       var wv = w.value.trim(), mv = m.value.trim(), x = s.box.querySelector('#sz-x'); if (x) mv = yzJoin(x.value.trim(), mv);

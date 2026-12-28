@@ -1,6 +1,6 @@
 // Sürüm numarasını artık elle değiştirmen gerekmiyor: uygulama dosyaları her açılışta
 // internetten kontrol edilir, internet yoksa kayıtlı kopya kullanılır.
-const CACHE_NAME = 'net-kalkanim-v194';
+const CACHE_NAME = 'net-kalkanim-v195';
 
 const APP_SHELL = [
   './',
@@ -36,6 +36,7 @@ const APP_SHELL = [
   './denemeekle.js',
   './defter.js',
   './sozluk.js',
+  './gemini.js',
   './google.js',
   './hesapsil.js',
   './yenilikler.js',
@@ -144,7 +145,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   if (!req.url.startsWith('http')) return;
   // Bulut yedek ve lisans sunucusu istekleri asla önbelleğe alınmasın
-  if (req.url.includes('.supabase.co') || req.url.includes('firebaseio.com')) return;
+  if (req.url.includes('.supabase.co') || req.url.includes('firebaseio.com') || req.url.includes('generativelanguage.googleapis.com')) return;
 
   const sameOrigin = new URL(req.url).origin === self.location.origin;
   event.respondWith(sameOrigin ? networkFirst(req) : cacheFirst(req));
