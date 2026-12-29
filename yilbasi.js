@@ -30,7 +30,6 @@
       '#nk-yb-kar{left:0;top:-9px;width:100%;height:18px}#nk-yb-kar path{fill:#fff;stroke:#bfdbfe;stroke-width:1}' +
       '.dark-mode #nk-yb-kar path{fill:#e2e8f0;stroke:#94a3b8}' +
       '#nk-yb-adam{left:9px;top:-40px;width:38px;height:46px}' +
-      '#nk-yb-sapka{left:-7px;top:-15px;width:38px;height:34px;transform:rotate(-18deg);z-index:5}' +
       '#nk-yb .isik{animation:nkYbIsik 2.8s ease-in-out infinite}' +
       '@keyframes nkYbKar{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(24px,105vh,0) rotate(180deg)}}' +
       '@keyframes nkYbIsik{0%,100%{opacity:1}50%{opacity:.4}}' +
@@ -53,20 +52,15 @@
     '<circle cx="16" cy="17" r="1.300" fill="#0f172a"/><circle cx="22" cy="17" r="1.300" fill="#0f172a"/><path d="M19 19.500l8 2-8 1.500z" fill="#f97316"/>' +
     '<circle cx="13.500" cy="21" r="1.500" fill="#fda4af"/><path d="M11 25q8 4 16 0v3.500q-8 4-16 0z" fill="#ef4444"/><path d="M23 28l4 9-4 1-2-9z" fill="#ef4444"/>' +
     '<circle cx="18" cy="34" r="1.400" fill="#334155"/><circle cx="18" cy="39" r="1.400" fill="#334155"/></svg>';
-  var HAT = '<svg id="nk-yb-sapka" class="nk-yb-sus" viewBox="0 0 38 34"><path d="M5 27C8 12 17 3 25 5c6 1.500 9 7 9 14-3-5-6-6-8-5 2 4 3 8 3 13z" fill="#ef4444" stroke="#b91c1c" stroke-width="1"/>' +
-    '<rect x="2" y="24" width="30" height="8" rx="4" fill="#fff" stroke="#cbd5e1"/><circle cx="33" cy="20" r="4.500" fill="#fff" stroke="#cbd5e1"/></svg>';
-
   function clear() {
     var sh = $('nk-shell'); if (sh) sh.classList.remove('nk-yb-on');
-    ['nk-yb', 'nk-yb-kar', 'nk-yb-adam', 'nk-yb-sapka'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
+    ['nk-yb', 'nk-yb-kar', 'nk-yb-adam'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
   }
   function draw() {
     var sh = $('nk-shell'), nav = $('bottom-nav');
     if (!sh || !season() || off()) { clear(); return; }
     css(); sh.classList.add('nk-yb-on');
     if (nav && !$('nk-yb-kar')) nav.insertAdjacentHTML('beforeend', SNOW + SNOWMAN);
-    var add = $('nav-add');
-    if (add && !$('nk-yb-sapka')) { if (getComputedStyle(add).position === 'static') add.style.position = 'relative'; add.insertAdjacentHTML('beforeend', HAT); }
     if ($('nk-yb')) return;
     var el = document.createElement('div'); el.id = 'nk-yb'; el.setAttribute('aria-hidden', 'true');
     var h = chain();
