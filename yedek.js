@@ -475,16 +475,47 @@
     });
   }
 
-  async function restoreFromCode(input) {
+  /* Geri yükleme bildirimi: üst üste birikmesin diye tek, küçük bir şerit güncellenir. */
+  function restorePill(text) {
+    var el = document.getElementById('nk-restore-pill');
+    if (!text) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'nk-restore-pill';
+      el.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:2147482000;background:#0f766e;color:#fff;border-radius:999px;padding:6px 14px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25)';
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+  }
+  /* Uygulama kendi kayıtlarını okumadan "eksik var" kararı verilmesin */
+  async function appReady() {
+    for (var i = 0; i < 240 && !window.__nkLoaded; i++) await new Promise(function (r) { setTimeout(r, 500); });
+    return !!window.__nkLoaded;
+  }
+  function localIds(name) {
+    return new Promise(function (res, rej) {
+      var r = db.transaction(name, 'readonly').objectStore(name).getAllKeys();
+      r.onsuccess = function () { res(r.result || []); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+
+  var restoring = false;
+  async function restoreFromCode(input, quiet) {
+    if (restoring) return false;
+    restoring = true;
+    try { return await restoreRun(input, quiet); }
+    finally { restoring = false; }
+  }
+  async function restoreRun(input, quiet) {
     var code = normalize(input);
     if (code.length < 16) { showToast('Kod eksik görünüyor.', true); return false; }
-    showToast('Yedek aranıyor...');
-    try { await waitLoaded(); } catch (e) {}
+    if (!quiet) restorePill('Yedek aranıyor...');
+    if (!await appReady()) { restorePill(); return false; }
     var rows;
     try { rows = await rpc('nk_fetch', { p_code: code, p_since: null }); }
-    catch (e) { showToast('Bağlantı kurulamadı. İnternetini kontrol et.', true); return false; }
+    catch (e) { restorePill(); if (!quiet) showToast('Bağlantı kurulamadı. İnternetini kontrol et.', true); return false; }
     rows = (rows || []).filter(function (r) { return !r.deleted; });
-    if (!rows.length) { showToast('Bu kodla kayıtlı bir yedek bulunamadı.', true); return false; }
+    if (!rows.length) { restorePill(); showToast('Bu kodla kayıtlı bir yedek bulunamadı.', true); return false; }
 
     try { localStorage.setItem(LS_CODE, code); localStorage.setItem(LS_SHOWN, '1'); localStorage.setItem('nk_restore_pending', '1'); } catch (e) {}
 
@@ -492,6 +523,10 @@
     try { ((window.__nkHoca && window.__nkHoca.getCache()) || []).forEach(function (x) { haveA[String(x.id)] = 1; }); } catch (e) {}
     (appState.questions || []).forEach(function (x) { haveQ[String(x.id)] = 1; });
     (appState.notes || []).forEach(function (x) { haveN[String(x.id)] = 1; });
+    try {
+      (await localIds(STORE_NAMES.questions)).forEach(function (k) { haveQ[String(k)] = 1; });
+      (await localIds(STORE_NAMES.notes)).forEach(function (k) { haveN[String(k)] = 1; });
+    } catch (e) {}
 
     var items = [];
     rows.forEach(function (r) {
@@ -505,6 +540,7 @@
     });
 
     var total = items.length, n = 0, failed = 0, idx = 0;
+    if (total) restorePill('Kayıtların getiriliyor 0/' + total);
     // 4 kaydı aynı anda indir (fotoğraflar da kendi içinde aynı anda)
     async function worker() {
       while (true) {
@@ -520,24 +556,36 @@
             if (v && typeof v === 'object' && v.__img) item[k] = await downloadImage(v.__img);
             else item[k] = v;
           }));
-          if (r.kind === 'question') { await saveQuestion(item); appState.questions.push(item); }
+          if (r.kind === 'question') { await saveQuestion(item); if (!appState.questions.some(function (x) { return String(x.id) === String(item.id); })) appState.questions.push(item); }
           else if (r.kind === 'ask') { if (window.__nkHoca) await window.__nkHoca.restoreItem(item); }
-          else { await saveNote(item); appState.notes.push(item); }
+          else { await saveNote(item); if (!appState.notes.some(function (x) { return String(x.id) === String(item.id); })) appState.notes.push(item); }
         } catch (e) {
           failed++;
           console.warn('Kayıt geri yüklenemedi:', r.item_id, e);
         }
         n++;
-        if (n % 5 === 0) showToast('Geri yükleniyor: ' + n + '/' + total);
+        restorePill('Kayıtların getiriliyor ' + n + '/' + total);
       }
     }
     await Promise.all([worker(), worker(), worker(), worker(), worker(), worker(), worker(), worker()]);
     await saveSettings();
     if (!failed) { try { localStorage.removeItem('nk_restore_pending'); } catch (e) {} }
 
-    if (failed) showToast(failed + ' kayıt yüklenemedi. Kodu tekrar girerek eksikleri tamamlayabilirsin.', true);
-    else showToast('Geri yükleme tamamlandı! Uygulama yenileniyor...');
-    setTimeout(function () { location.reload(); }, failed ? 3000 : 1500);
+    try { if (total) localStorage.setItem('nk_restore_log', new Date().toLocaleString('tr-TR') + ': ' + (n - failed) + '/' + total + ' kayıt indirildi (bulutta ' + rows.length + ')'); } catch (e) {}
+    restorePill();
+    if (failed) showToast(failed + ' kayıt yüklenemedi. Bağlantı iyiyken tekrar denenecek.', true);
+    if (quiet) {
+      // Sessiz geri getirme: sayfa yenilenmez, ekran yerinde güncellenir
+      try {
+        if (typeof renderLibrary === 'function') renderLibrary();
+        if (typeof updateHomeStats === 'function') updateHomeStats();
+        if (typeof syncSystemUI === 'function') syncSystemUI();
+        if (typeof renderDeneme === 'function') renderDeneme();
+      } catch (e) {}
+      return true;
+    }
+    if (!failed) showToast('Verilerin geri yüklendi ✓');
+    setTimeout(function () { location.reload(); }, failed ? 3000 : 1200);
     return true;
   }
 
@@ -557,6 +605,7 @@
           if (e.quota < 400 * 1048576) t += ' Boş yer çok az, bu yüzden veriler silinebilir. Telefonda yer aç.';
         }
       }
+      try { var lg = localStorage.getItem('nk_restore_log'); if (lg) t += ' Son geri getirme: ' + lg + '.'; } catch (e) {}
       diagText = t;
     } catch (e) {}
     var el = document.getElementById('nk-diag');
@@ -599,13 +648,15 @@
   async function autoRestore() {
     try {
       if (typeof appState === 'undefined') return;
-      await waitLoaded();
+      if (!await appReady()) return;
       var total = (appState.questions || []).length + (appState.notes || []).length;
+      var real = await realLocalCount();
+      if (real === null) return;
+      total = Math.max(total, real);
       var pend = false; try { pend = localStorage.getItem('nk_restore_pending') === '1'; } catch (e) {}
       if (pend && rawCode().length >= 16) {
         try { if (sessionStorage.getItem('nk_resume_try')) return; sessionStorage.setItem('nk_resume_try', '1'); } catch (e) {}
-        showToast('Yarım kalan geri yükleme devam ediyor...');
-        await restoreFromCode(rawCode());
+        await restoreFromCode(rawCode(), true);
         return;
       }
       if (total > 0) return;
@@ -618,8 +669,7 @@
         var synced = Object.keys(loadState().h).filter(function (k) { return k.indexOf('settings:') !== 0; }).length;
         if (Math.max(seen, synced) < 3) return;
         try { sessionStorage.setItem('nk_auto_restore', '1'); } catch (e) {}
-        showToast('Verilerin buluttan geri getiriliyor...');
-        await restoreFromCode(rawCode());
+        await restoreFromCode(rawCode(), true);
         return;
       }
 

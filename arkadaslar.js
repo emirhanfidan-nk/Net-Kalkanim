@@ -377,7 +377,9 @@
   function isYz(d) { return d.course === 'SÖZLÜK' && d.wt === 'yazim' && !!window.__nkSozluk; }
   function sharePreview(s) {
     var d = s.data || {}; if (isYz(d)) return window.__nkSozluk.yazimHTML(d.note, d.note_back); var t = d.text_question || d.note || '';
-    var h = t ? fmt(String(t).slice(0, 140)) : (d.img ? '' + I('camera') + ' Görselli' : '');
+    var h = t ? fmt(String(t).slice(0, 140)) : '';
+    var src = d.img || d.note_img;
+    if (typeof src === 'string' && /^(data:image\/|https:\/\/)/.test(src)) h += '<img src="' + esc(src).replace(/"/g, '&quot;') + '" alt="" loading="lazy" style="display:block;width:100%;height:110px;object-fit:cover;object-position:top;border-radius:10px;background:#fff;margin-top:6px">';
     if (s.kind !== 'question' && d.note_back) h += '<div style="margin-top:5px;padding:5px 8px;border-radius:9px;background:rgba(13,148,136,.14);font-weight:700">' + fmt(String(d.note_back).slice(0, 160)) + '</div>';
     return h;
   }
@@ -499,7 +501,7 @@
     setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60);
   }
   function replyFromRow(el) {
-    if (el.dataset.mid) { var m = findMsg(el.dataset.mid); if (!m) return false; startReply(m.id, m.mine ? 'Sen' : (m.who || 'Arkadaş'), (m.img ? '' + I('camera') + ' ' : '') + String(m.body || 'Fotoğraf').slice(0, 60)); return true; }
+    if (el.dataset.mid) { var m = findMsg(el.dataset.mid); if (!m) return false; startReply(m.id, m.mine ? 'Sen' : (m.who || 'Arkadaş'), (m.img ? '📷 ' : '') + String(m.body || 'Fotoğraf').slice(0, 60)); return true; }
     var sid = el.dataset.s, sh = sid && S.shares[sid]; if (!sh) return false;
     startReply(sid, sh.incoming ? (sh.sender || 'Arkadaş') : 'Sen', (sh.kind === 'question' ? 'Soru' : 'Not') + ' · ' + ((sh.data || {}).course || ''));
     return true;
@@ -564,7 +566,7 @@
         if (b.dataset.a === 'report') return reportSheet(m.wf, m.who, mid, m.body || (m.img ? '[fotoğraf]' : ''));
         if (b.dataset.a === 'block') return blockSheet(m.wf, m.who);
         p.classList.remove('on');
-        if (b.dataset.a === 'reply') { S.reply = { id: mid, who: m.mine ? 'Sen' : (m.who || 'Arkadaş'), text: (m.img ? '' + I('camera') + ' ' : '') + String(m.body || 'Fotoğraf').slice(0, 60) }; S.keep = true; render(); setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60); }
+        if (b.dataset.a === 'reply') { S.reply = { id: mid, who: m.mine ? 'Sen' : (m.who || 'Arkadaş'), text: (m.img ? '📷 ' : '') + String(m.body || 'Fotoğraf').slice(0, 60) }; S.keep = true; render(); setTimeout(function () { var i = document.getElementById('nkf-msg'); if (i) i.focus(); }, 60); }
         else if (b.dataset.a === 'copy') { try { navigator.clipboard.writeText(m.body); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı', true); } }
         else openViewer(m.img);
       };
@@ -920,12 +922,15 @@
     else { p.note = it.note || ''; p.note_back = it.note_back || ''; p.img = await du(it.img); p.note_back_img = await du(it.note_back_img); }
     return p;
   }
+  /* Hangi kayıt daha önce gönderildi (yalnızca bu telefonda tutulur) */
+  function sentMap() { try { return JSON.parse(localStorage.getItem('nk_sent') || '{}') || {}; } catch (e) { return {}; } }
+  function markSent(type, id) { try { var m = sentMap(); m[type + ':' + id] = 1; localStorage.setItem('nk_sent', JSON.stringify(m)); } catch (e) {} }
   async function doSend(type, id, t, custom) {
     toast('Gönderiliyor...');
     try {
       var pl = custom || await payloadOf(type, id); if (!pl) return toast('Bulunamadı', true);
       var r = t.g ? await rpc('nk_share_send_group', { p_code: code(), p_group: t.g, p_kind: type, p_data: pl }) : await rpc('nk_share_send', { p_code: code(), p_fcode: t.f, p_kind: type, p_data: pl });
-      if (r.ok) { toast('Gönderildi ✓'); try { await pullInbox(); S.fresh = true; var d = document.getElementById('nkf'); if (d && d.classList.contains('on')) render(); } catch (e) {} } else toast(r.err || 'Olmadı', true);
+      if (r.ok) { if (!custom) markSent(type, id); toast('Gönderildi ✓'); try { await pullInbox(); S.fresh = true; var d = document.getElementById('nkf'); if (d && d.classList.contains('on')) render(); } catch (e) {} } else toast(r.err || 'Olmadı', true);
     } catch (e) { toast('Gönderilemedi', true); }
   }
   async function sendItem(type, id, custom) {
@@ -939,13 +944,28 @@
   }
   function pickItem(target) {
     var p = document.getElementById('nkf-pick'), rows = [];
-    (appState.questions || []).forEach(function (q) { rows.push({ t: 'question', id: q.id, c: q.course, tp: q.topic, tx: q.text_question || (q.img ? '' + I('camera') + ' Görselli soru' : ''), o: q.sortOrder || q.id }); });
-    (appState.notes || []).forEach(function (n) { rows.push({ t: 'note', id: n.id, c: n.course, tp: n.topic, tx: n.note || (n.img ? '' + I('camera') + ' Görselli not' : ''), o: n.sortOrder || n.id }); });
+    (appState.questions || []).forEach(function (q) { rows.push({ t: 'question', id: q.id, c: q.course, tp: q.topic, tx: q.text_question || '', img: q.img || q.note_img, o: q.sortOrder || q.id }); });
+    (appState.notes || []).forEach(function (n) { rows.push({ t: 'note', id: n.id, c: n.course, tp: n.topic, tx: n.note || '', img: n.img || n.note_back_img, o: n.sortOrder || n.id }); });
     rows.sort(function (a, b) { return b.o - a.o; }); rows = rows.slice(0, 40);
     if (!rows.length) { toast('Arşivinde gönderilecek soru yok', true); return; }
-    p.innerHTML = '<div><b style="font-size:15px">Hangisini gönderelim?</b>' + rows.map(function (r, i) { return '<button class="card nkf-r" data-i="' + i + '" style="width:100%;text-align:left;margin-top:8px"><div class="sub">' + (r.t === 'question' ? '' + I('question') + '' : '' + I('note') + '') + ' ' + esc(r.c) + ' › ' + esc(r.tp) + '</div><div style="font-size:13px;font-weight:600">' + esc(String(r.tx).slice(0, 70)) + '</div></button>'; }).join('') + '</div>';
+    var urls = [], sent = sentMap();
+    function pic(v) {
+      if (!v) return '';
+      if (typeof v === 'string') return /^(data:image\/|blob:|https:\/\/)/.test(v) ? v : '';
+      try { var u = URL.createObjectURL(v); urls.push(u); return u; } catch (e) { return ''; }
+    }
+    function day(id) { var d = new Date(+id); return +id > 1500000000000 && !isNaN(d) ? d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''; }
+    function done() { urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = []; }
+    p.innerHTML = '<div><b style="font-size:15px">Hangisini gönderelim?</b>' + rows.map(function (r, i) {
+      var src = pic(r.img), when = day(r.id);
+      return '<button class="card nkf-r" data-i="' + i + '" style="width:100%;text-align:left;margin-top:8px"><div class="sub">' + I(r.t === 'question' ? 'question' : 'note') + ' ' + esc(r.c) + ' › ' + esc(r.tp) + '</div>' +
+        (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" style="display:block;width:100%;height:120px;object-fit:cover;object-position:top;border-radius:10px;background:#fff;margin-top:8px">' : '') +
+        (r.tx ? '<div style="font-size:13px;font-weight:600;margin-top:6px">' + fmt(String(r.tx).slice(0, 70)) + '</div>' : '') +
+        '<div style="font-size:11px;opacity:.65;margin-top:6px">' + (when ? when + ' eklendi' : '') + (sent[r.t + ':' + r.id] ? ' <b style="color:#0d9488;opacity:1">· ✓ Daha önce gönderdin</b>' : '') + '</div></button>';
+    }).join('') + '</div>';
     p.classList.add('on');
-    p.querySelectorAll('.nkf-r').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); var r = rows[+b.dataset.i]; doSend(r.t, r.id, target); }; });
+    p.firstChild.scrollTop = 0;
+    p.querySelectorAll('.nkf-r').forEach(function (b) { b.onclick = function () { p.classList.remove('on'); var r = rows[+b.dataset.i]; done(); doSend(r.t, r.id, target); }; });
   }
 
   /* ---------- Arşiv kartlarına gönder butonu ---------- */

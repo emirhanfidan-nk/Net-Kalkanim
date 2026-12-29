@@ -2408,6 +2408,7 @@ window.onload = async function() {
         
         appState.questions = data.questions || [];
         appState.notes = data.notes || [];
+        window.__nkLoaded = true;
         if (!Array.isArray(appState.denemeler)) appState.denemeler = [];
         if (!Array.isArray(appState.formuller)) appState.formuller = [];
         if (!appState.defter || typeof appState.defter !== 'object') appState.defter = {};
