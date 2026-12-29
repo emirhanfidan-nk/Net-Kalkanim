@@ -19,36 +19,63 @@
   function css() {
     if ($('nk-yb-css')) return;
     var s = document.createElement('style'); s.id = 'nk-yb-css';
+    var bg = 'url("data:image/svg+xml,' + encodeURIComponent(tile) + '")';
     s.textContent =
-      '#nk-yb{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}' +
-      '#nk-yb .desen{position:absolute;inset:0;opacity:.13;background-image:url("data:image/svg+xml,' + encodeURIComponent(tile) + '")}' +
-      '#nk-yb .kar{position:absolute;top:-16px;color:#bfdbfe;text-shadow:0 0 3px rgba(59,130,246,.7);animation:nkYbKar linear infinite;will-change:transform}' +
-      '#nk-yb .zincir{position:absolute;left:0;right:0;top:env(safe-area-inset-top,0px);height:22px}' +
+      '#nk-shell.nk-yb-on{isolation:isolate}' +
+      '#nk-shell.nk-yb-on::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.28;background-image:' + bg + '}' +
+      '#nk-yb{position:absolute;inset:0;pointer-events:none;z-index:30;overflow:hidden}' +
+      '#nk-yb .kar{position:absolute;top:-16px;color:#bfdbfe;text-shadow:0 0 3px rgba(59,130,246,.75);animation:nkYbKar linear infinite;will-change:transform}' +
+      '#nk-yb .zincir{position:absolute;left:0;top:env(safe-area-inset-top,0px);width:100%;height:30px}' +
+      '.nk-yb-sus{position:absolute;pointer-events:none}' +
+      '#nk-yb-kar{left:0;top:-9px;width:100%;height:18px}#nk-yb-kar path{fill:#fff;stroke:#bfdbfe;stroke-width:1}' +
+      '.dark-mode #nk-yb-kar path{fill:#e2e8f0;stroke:#94a3b8}' +
+      '#nk-yb-adam{left:9px;top:-40px;width:38px;height:46px}' +
+      '#nk-yb-sapka{left:-7px;top:-15px;width:38px;height:34px;transform:rotate(-18deg);z-index:5}' +
       '#nk-yb .isik{animation:nkYbIsik 2.8s ease-in-out infinite}' +
       '@keyframes nkYbKar{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(24px,105vh,0) rotate(180deg)}}' +
-      '@keyframes nkYbIsik{0%,100%{opacity:1}50%{opacity:.45}}' +
+      '@keyframes nkYbIsik{0%,100%{opacity:1}50%{opacity:.4}}' +
       '@media (prefers-reduced-motion:reduce){#nk-yb .kar{display:none}#nk-yb .isik{animation:none}}';
     document.head.appendChild(s);
   }
   function chain() {
-    var c = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'], h = '<svg class="zincir" viewBox="0 0 400 22" preserveAspectRatio="xMidYMin slice">', i, x;
-    h += '<path d="M0 2' + new Array(8).join(' q25 12 50 0') + ' q25 12 50 0" fill="none" stroke="#64748b" stroke-width="1.2"/>';
-    for (i = 0; i < 16; i++) { x = 12.5 + i * 25; h += '<ellipse class="isik" style="animation-delay:' + (i % 4) * .7 + 's" cx="' + x + '" cy="' + (i % 2 ? 9.5 : 9.5) + '" rx="3.2" ry="4.6" fill="' + c[i % 4] + '"/>'; }
+    var c = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6'], h = '<svg class="zincir" viewBox="0 0 400 30" preserveAspectRatio="none">', i, x;
+    h += '<path d="M0 3' + new Array(9).join(' q25 14 50 0') + '" fill="none" stroke="#475569" stroke-width="1.4"/>';
+    for (i = 0; i < 16; i++) {
+      x = 12.5 + i * 25;
+      h += '<g class="isik" style="animation-delay:' + (i % 4) * .7 + 's"><circle cx="' + x + '" cy="17" r="8.5" fill="' + c[i % 4] + '" opacity=".22"/><rect x="' + (x - 2) + '" y="9" width="4" height="4" rx="1" fill="#475569"/><ellipse cx="' + x + '" cy="18" rx="4.2" ry="6" fill="' + c[i % 4] + '"/></g>';
+    }
     return h + '</svg>';
   }
+  var SNOW = '<svg id="nk-yb-kar" class="nk-yb-sus" viewBox="0 0 400 18" preserveAspectRatio="none"><path d="M0 12C18 2 40 3 58 9S96 14 118 8s44-7 66 1 46 6 68-1 46-6 66 2 56 3 82-6v10c-6 4-14-1-20 1s-8 3-15 1c-20-5-40 1-60-1-30-3-60 3-90 0s-60 3-90 0-60 2-90 0c-22-2-42 3-65 1-12-1-22 2-30-2z"/></svg>';
+  var SNOWMAN = '<svg id="nk-yb-adam" class="nk-yb-sus" viewBox="0 0 38 46">' +
+    '<circle cx="19" cy="34" r="11.500" fill="#fff" stroke="#93c5fd" stroke-width="1.2"/><circle cx="19" cy="18" r="8.500" fill="#fff" stroke="#93c5fd" stroke-width="1.2"/>' +
+    '<rect x="12" y="3" width="14" height="9" rx="2" fill="#334155"/><rect x="8" y="10.500" width="22" height="3" rx="1.500" fill="#334155"/><rect x="12" y="8.500" width="14" height="2.500" fill="#ef4444"/>' +
+    '<circle cx="16" cy="17" r="1.300" fill="#0f172a"/><circle cx="22" cy="17" r="1.300" fill="#0f172a"/><path d="M19 19.500l8 2-8 1.500z" fill="#f97316"/>' +
+    '<circle cx="13.500" cy="21" r="1.500" fill="#fda4af"/><path d="M11 25q8 4 16 0v3.500q-8 4-16 0z" fill="#ef4444"/><path d="M23 28l4 9-4 1-2-9z" fill="#ef4444"/>' +
+    '<circle cx="18" cy="34" r="1.400" fill="#334155"/><circle cx="18" cy="39" r="1.400" fill="#334155"/></svg>';
+  var HAT = '<svg id="nk-yb-sapka" class="nk-yb-sus" viewBox="0 0 38 34"><path d="M5 27C8 12 17 3 25 5c6 1.500 9 7 9 14-3-5-6-6-8-5 2 4 3 8 3 13z" fill="#ef4444" stroke="#b91c1c" stroke-width="1"/>' +
+    '<rect x="2" y="24" width="30" height="8" rx="4" fill="#fff" stroke="#cbd5e1"/><circle cx="33" cy="20" r="4.500" fill="#fff" stroke="#cbd5e1"/></svg>';
+
+  function clear() {
+    var sh = $('nk-shell'); if (sh) sh.classList.remove('nk-yb-on');
+    ['nk-yb', 'nk-yb-kar', 'nk-yb-adam', 'nk-yb-sapka'].forEach(function (id) { var e = $(id); if (e) e.remove(); });
+  }
   function draw() {
-    var on = season() && !off(), el = $('nk-yb');
-    if (!on) { if (el) el.remove(); return; }
-    if (el) return;
-    css();
-    el = document.createElement('div'); el.id = 'nk-yb'; el.setAttribute('aria-hidden', 'true');
-    var h = '<div class="desen"></div>' + chain();
-    for (var i = 0; i < 14; i++) {
+    var sh = $('nk-shell'), nav = $('bottom-nav');
+    if (!sh || !season() || off()) { clear(); return; }
+    css(); sh.classList.add('nk-yb-on');
+    if (nav && !$('nk-yb-kar')) nav.insertAdjacentHTML('beforeend', SNOW + SNOWMAN);
+    var add = $('nav-add');
+    if (add && !$('nk-yb-sapka')) { if (getComputedStyle(add).position === 'static') add.style.position = 'relative'; add.insertAdjacentHTML('beforeend', HAT); }
+    if ($('nk-yb')) return;
+    var el = document.createElement('div'); el.id = 'nk-yb'; el.setAttribute('aria-hidden', 'true');
+    var h = chain();
+    for (var i = 0; i < 12; i++) {
       var dur = 11 + (i * 7) % 9;
-      h += '<span class="kar" style="left:' + ((i * 37) % 97) + '%;font-size:' + (9 + (i * 5) % 9) + 'px;opacity:' + (.5 + (i % 4) * .12) + ';animation-duration:' + dur + 's;animation-delay:-' + (i * 3.3) % dur + 's">❄</span>';
+      h += '<span class="kar" style="left:' + ((i * 37) % 97) + '%;font-size:' + (10 + (i * 5) % 9) + 'px;opacity:' + (.55 + (i % 4) * .12) + ';animation-duration:' + dur + 's;animation-delay:-' + (i * 3.3) % dur + 's">❄</span>';
     }
     el.innerHTML = h;
-    document.body.appendChild(el);
+    sh.appendChild(el);
   }
   function card() {
     var tab = $('profile'); if (!tab) return;
